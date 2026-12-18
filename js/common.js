@@ -99,5 +99,45 @@ const MS = (() => {
     }).join('') + '</ol>';
   }
 
-  return { esc, $, load, save, forget, clock, duration, motto, qrSvg, copy, snow, confetti, rankingHtml };
+  function funFacts(ranking, chain, gestartet, beendet) {
+    const out = [];
+    const start = new Date(gestartet), end = new Date(beendet);
+    const kills = chain.filter(e => e.art === 'mord');
+    out.push(`⏱️ Spieldauer: <strong>${duration(end - start)}</strong>, ${kills.length} ${kills.length === 1 ? 'Mord' : 'Morde'}, ${ranking.length} Gäste.`);
+    if (kills.length) {
+      const f = kills[0];
+      out.push(`⚡ Schnellster Mord: <strong>${esc(f.taeter)}</strong> erwischte ${esc(f.opfer)} nach nur ${duration(new Date(f.zeit) - start)}.`);
+      const top = Math.max(...ranking.map(r => r.kills));
+      const killers = ranking.filter(r => r.kills === top).map(r => esc(r.name));
+      out.push(`🔪 Fleißigste Hände: <strong>${killers.join(', ')}</strong> mit ${top} ${top === 1 ? 'Mord' : 'Morden'}.`);
+      // längste Pause zwischen zwei Morden
+      let gap = 0, gapAt = null;
+      for (let i = 1; i < kills.length; i++) {
+        const d = new Date(kills[i].zeit) - new Date(kills[i - 1].zeit);
+        if (d > gap) { gap = d; gapAt = kills[i - 1].zeit; }
+      }
+      if (gap >= 60000) out.push(`😴 Längste Ruhepause: ${duration(gap)} ab ${clock(gapAt)} Uhr.`);
+      const rate = kills.length / Math.max(1 / 60, (end - start) / 3600000);
+      if (end - start > 15 * 60000) out.push(`📈 Mordrate: ${rate.toFixed(1).replace('.', ',')} Morde pro Stunde.`);
+    }
+    // am längsten überlebt (ohne Sieger): wer zuletzt rausflog
+    const lastOut = chain.filter(e => e.art === 'mord').slice(-1)[0];
+    if (lastOut) out.push(`🛡️ Am längsten durchgehalten (ohne Sieg): <strong>${esc(lastOut.opfer)}</strong>, raus um ${clock(lastOut.zeit)} Uhr.`);
+    const survivors = ranking.filter(r => r.status === 'lebt').length;
+    if (survivors) out.push(`💚 ${survivors} ${survivors === 1 ? 'Gast hat' : 'Gäste haben'} bis zum Schluss überlebt.`);
+    const gone = chain.filter(e => e.art === 'gegangen').length;
+    if (gone) out.push(`🚪 ${gone} ${gone === 1 ? 'Gast ist' : 'Gäste sind'} vorher nach Hause gegangen.`);
+    return out;
+  }
+
+
+  function chainHtml(chain) {
+    return chain.length
+      ? chain.map(e => e.art === 'mord'
+        ? `<li><span class="time">${clock(e.zeit)}</span> <strong>${esc(e.taeter)}</strong> 🔪 ${esc(e.opfer)}</li>`
+        : `<li><span class="time">${clock(e.zeit)}</span> 🚪 ${esc(e.opfer)} ist nach Hause gegangen</li>`).join('')
+      : '<li class="muted">Keine Ereignisse.</li>';
+  }
+
+  return { esc, $, load, save, forget, clock, duration, motto, qrSvg, copy, snow, confetti, rankingHtml, funFacts, chainHtml };
 })();

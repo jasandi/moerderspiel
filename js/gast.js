@@ -135,8 +135,37 @@
     $('#end-card').innerHTML = won
       ? `<span class="emoji">🏆</span><h2>Du hast gewonnen!</h2><p>Bis zum Schluss überlebt. Frohe Weihnachten, Meistermörder! (${k})</p>`
       : `<span class="emoji">🏁</span><h2>Das Spiel ist vorbei</h2><p>Du: ${k}. Hier ist der Endstand:</p>`;
-    $('#end-ranking').innerHTML = MS.rankingHtml(st.ranking || []);
+    const ranking = st.ranking || [], chain = st.kette || [];
+    const end = st.beendet || st.jetzt;
+    $('#end-me').innerHTML = myStats(ranking, chain, end).map(f => `<li>${f}</li>`).join('');
+    $('#end-ranking').innerHTML = MS.rankingHtml(ranking);
+    $('#end-facts').innerHTML = MS.funFacts(ranking, chain, st.gestartet, end).map(f => `<li>${f}</li>`).join('');
+    $('#end-chain').innerHTML = MS.chainHtml(chain);
     if (!endShown) { endShown = true; if (won) MS.confetti(); }
+  }
+
+  // Persönliche Statistik am Spielende
+  function myStats(ranking, chain, end) {
+    const out = [], me = st.name;
+    const victims = chain.filter(e => e.art === 'mord' && e.taeter === me);
+    const idx = ranking.findIndex(r => r.name === me);
+    if (idx >= 0) {
+      const mine = ranking[idx];
+      const place = ranking.findIndex(r => (r.status === 'sieger') === (mine.status === 'sieger') && r.kills === mine.kills) + 1;
+      out.push(`🏅 Platz <strong>${place}</strong> von ${ranking.length}.`);
+    }
+    out.push(victims.length
+      ? `🔪 Deine Opfer (${victims.length}): <strong>${victims.map(v => esc(v.opfer)).join(', ')}</strong>.`
+      : '🔪 Du hast niemanden erwischt. Vielleicht nächstes Jahr!');
+    if (victims.length) out.push(`⚡ Dein erster Mord: nach ${MS.duration(new Date(victims[0].zeit) - new Date(st.gestartet))}, an ${esc(victims[0].opfer)}.`);
+    const death = chain.find(e => e.art === 'mord' && e.opfer === me);
+    const left = chain.find(e => e.art === 'gegangen' && e.opfer === me);
+    if (death) out.push(`💀 Erwischt hat dich <strong>${esc(death.taeter)}</strong>, um ${MS.clock(death.zeit)} Uhr.`);
+    else if (left) out.push(`🚪 Du bist um ${MS.clock(left.zeit)} Uhr nach Hause gegangen.`);
+    else out.push('💚 Dich hat niemand erwischt!');
+    const outAt = st.raus_um || (death && death.zeit) || (left && left.zeit) || end;
+    out.push(`⏱️ Im Spiel warst du <strong>${MS.duration(new Date(outAt) - new Date(st.gestartet))}</strong>.`);
+    return out;
   }
 
   // ---------- Ziel auf- und zudecken ----------

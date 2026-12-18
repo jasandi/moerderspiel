@@ -367,10 +367,18 @@ begin
     'lebend', (select count(*) from public.moerder_gaeste g where g.runde_id = v_gast.runde_id and g.status in ('lebt', 'sieger'))
   );
   if v_runde.phase = 'beendet' then
-    v_out := v_out || jsonb_build_object('ranking', coalesce((
-      select jsonb_agg(jsonb_build_object('name', g.name, 'kills', g.kills, 'status', g.status)
-                       order by (g.status = 'sieger') desc, g.kills desc, g.raus_um desc nulls first, g.name)
-      from public.moerder_gaeste g where g.runde_id = v_gast.runde_id and g.status <> 'dabei'), '[]'::jsonb));
+    v_out := v_out || jsonb_build_object(
+      'jetzt', now(),
+      'gestartet', v_runde.gestartet,
+      'beendet', v_runde.beendet,
+      'raus_um', v_gast.raus_um,
+      'ranking', coalesce((
+        select jsonb_agg(jsonb_build_object('name', g.name, 'kills', g.kills, 'status', g.status, 'raus_um', g.raus_um)
+                         order by (g.status = 'sieger') desc, g.kills desc, g.raus_um desc nulls first, g.name)
+        from public.moerder_gaeste g where g.runde_id = v_gast.runde_id and g.status <> 'dabei'), '[]'::jsonb),
+      'kette', coalesce((
+        select jsonb_agg(jsonb_build_object('zeit', e.zeit, 'art', e.art, 'taeter', e.taeter, 'opfer', e.opfer) order by e.zeit, e.id)
+        from public.moerder_ereignisse e where e.runde_id = v_gast.runde_id), '[]'::jsonb));
   end if;
   return v_out;
 end $$;

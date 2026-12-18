@@ -195,6 +195,8 @@ test('komplette Party mit 40 Gästen: Morde in zufälliger Reihenfolge bis zum S
   const s = await status(guests[3]);
   assert.equal(s.phase, 'beendet');
   assert.equal(s.ranking.length, 40);
+  assert.equal(s.kette.length, 39, 'Gäste sehen nach Spielende die Mordkette');
+  assert.ok(s.gestartet && s.beendet, 'Start- und Endzeit für die Statistik');
   await fails(rpc('moerder_mord', { p_gast: guests[0].id, p_token: guests[0].token, p_pin: '0000' }), 'spiel_laeuft_nicht');
 });
 

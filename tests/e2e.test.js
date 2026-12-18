@@ -175,6 +175,9 @@ test('Falsche PIN, Sperre nach 3 Versuchen, Spielleitung beendet vorzeitig, Ends
   assert.equal(await admin.locator('#e-ranking li').count(), 4);
   for (const p of g) await p.waitForSelector('#v-end:not([hidden])', { timeout: 10000 });
   assert.equal(await g[1].locator('#end-ranking li').count(), 4);
+  assert.match(await text(g[1], '#end-me'), /Platz \d+ von 4/);
+  assert.match(await text(g[1], '#end-me'), /Im Spiel warst du/);
+  assert.match(await text(g[1], '#end-facts'), /Spieldauer/);
 });
 
 test('40 Gäste: Anmeldung, Start, ganze Partie mit Morden und Heimgehern bis zum Sieger', { timeout: 900000 }, async () => {
@@ -260,6 +263,15 @@ test('40 Gäste: Anmeldung, Start, ganze Partie mit Morden und Heimgehern bis zu
   assert.equal(await admin.locator('#e-ranking li').count(), N);
   assert.equal(await admin.locator('#e-chain li').count(), kills + gone);
   assert.match(await text(admin, '#e-facts'), /Spieldauer/);
+  // persönliche Statistik und Fun-Facts auf jedem Handy
+  const wMe = await text(guests[winner], '#end-me');
+  assert.match(wMe, /Platz 1 von/);
+  assert.match(wMe, /Dich hat niemand erwischt/);
+  for (const g of guests) {
+    assert.match(await text(g, '#end-me'), /Platz \d+ von \d+/);
+    assert.match(await text(g, '#end-facts'), /Spieldauer/);
+  }
+  assert.equal(await guests[0].locator('#end-chain li').count(), kills + gone);
 
   // Gast mit neuem Handy: Name + Passwort → sieht den Endstand
   const re = await phone();
