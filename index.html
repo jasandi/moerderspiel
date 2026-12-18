@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0d1b2a">
   <meta name="robots" content="noindex">
-  <title>Mörderspiel – Spielleitung</title>
+  <title>Mörderspiel – Cockpit</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -14,105 +14,151 @@
   <header class="hero">
     <span class="emoji">🎄🔪🎁</span>
     <h1>Mörderspiel</h1>
-    <p>Die Spielleitung trägt hier die Gäste ein und lost aus. Jeder Gast bekommt einen eigenen Link oder QR-Code mit seinem geheimen Auftrag.</p>
+    <p><span class="motto" id="motto"></span><br><span id="hero-sub">Cockpit der Spielleitung</span></p>
   </header>
 
-  <!-- Schritt 1: Einrichten -->
-  <section id="setup">
+  <div class="card" id="not-configured" hidden>
+    <h2>Noch nicht eingerichtet</h2>
+    <p>In <code>js/config.js</code> fehlen die Supabase-Adresse und der Publishable Key. Wie das geht, steht im README.</p>
+  </div>
+
+  <!-- Spiel anlegen oder als Spielleitung anmelden -->
+  <section id="start" hidden>
     <div class="card">
-      <h2>1. Wer spielt mit?</h2>
-      <label for="title">Name der Party <span class="muted">(optional)</span></label>
-      <input type="text" id="title" placeholder="z. B. Weihnachtsparty 2026" maxlength="60">
-
-      <label for="names">Gäste <span class="muted">(ein Name pro Zeile)</span> <span class="counter" id="name-count">0</span></label>
-      <textarea id="names" placeholder="Anna&#10;Ben&#10;Clara&#10;…" autocomplete="off"></textarea>
-      <p class="muted small">Mindestens 3 Gäste. Namen müssen eindeutig sein (bei Gleichnamigen einfach „Lisa M.“ und „Lisa K.“).</p>
+      <h2>🎅 Neues Spiel anlegen</h2>
+      <p class="muted">Du bist die Spielleitung. Mit dem Admin-Passwort kommst du jederzeit wieder ins Cockpit, auch von einem anderen Gerät.</p>
+      <form id="create-form" autocomplete="off">
+        <label for="c-title">Motto der Party</label>
+        <input type="text" id="c-title" maxlength="60">
+        <label for="c-pass">Admin-Passwort <span class="muted">(mind. 6 Zeichen)</span></label>
+        <input type="password" id="c-pass" minlength="6" maxlength="72" autocomplete="new-password" required>
+        <div class="error" id="create-error" hidden></div>
+        <button class="btn block green" type="submit" style="margin-top:14px">Spiel anlegen</button>
+      </form>
     </div>
-
     <div class="card">
-      <h2>2. Gegenstände &amp; Orte</h2>
-      <p class="muted">Jeder Gast bekommt per Zufall einen Gegenstand und einen Ort. Passt die Listen ruhig an eure Wohnung und Party an.</p>
-      <details>
-        <summary>Gegenstände bearbeiten <span class="counter" id="weapon-count">0</span></summary>
-        <textarea id="weapons"></textarea>
-        <p class="muted small">So formulieren, dass es in den Satz passt: „Bring Anna dazu, <em>eine Zuckerstange</em> von dir anzunehmen …“</p>
-      </details>
-      <details>
-        <summary>Orte bearbeiten <span class="counter" id="place-count">0</span></summary>
-        <textarea id="places"></textarea>
-        <p class="muted small">So formulieren: „… während ihr beide <em>in der Küche</em> seid.“</p>
-      </details>
-      <button class="btn ghost small" id="reset-lists" type="button">Listen zurücksetzen</button>
+      <h2>🔑 Schon ein Spiel angelegt?</h2>
+      <form id="login-form" autocomplete="off">
+        <label for="l-pass">Admin-Passwort</label>
+        <input type="password" id="l-pass" maxlength="72" autocomplete="current-password" required>
+        <div class="error" id="login-error" hidden></div>
+        <button class="btn block ghost" type="submit" style="margin-top:14px">Ins Cockpit</button>
+      </form>
     </div>
-
-    <div id="setup-error" class="error" hidden></div>
-    <button class="btn block green" id="draw" type="button">🎲 Auslosen</button>
   </section>
 
-  <!-- Schritt 2: Aufträge verteilen -->
-  <section id="game" hidden>
+  <!-- Vor dem Spiel: Anmeldung -->
+  <section id="phase-anmeldung" hidden>
+    <div class="stat-hero">
+      <div class="big" id="a-count">0</div>
+      <div class="label">Gäste angemeldet <span class="live" id="live-dot">● live</span></div>
+    </div>
+
     <div class="card">
-      <h2 id="game-title">Aufträge verteilen</h2>
-      <p>Gib jedem Gast seinen Link: QR-Code zeigen und scannen lassen, oder den Link per Messenger schicken. <strong>Nur der Gast selbst sollte seinen Auftrag sehen.</strong></p>
-      <ul class="players" id="player-list"></ul>
-      <div class="row" style="margin-top:14px">
-        <button class="btn ghost small" id="print" type="button">🖨️ Alle QR-Codes drucken</button>
-        <button class="btn ghost small" id="new-game" type="button">Neues Spiel</button>
+      <h2>📲 Anmeldung</h2>
+      <p>Jeder Gast scannt diesen QR-Code und trägt sich mit Vornamen, Nachnamen-Buchstaben und Passwort ein. <strong>Du spielst mit? Dann meld dich auch selbst an.</strong></p>
+      <div class="qr qr-signup" id="signup-qr"></div>
+      <div class="row" style="justify-content:center">
+        <button class="btn small" id="signup-big" type="button">⛶ Groß anzeigen</button>
+        <button class="btn small ghost" id="signup-copy" type="button">Link kopieren</button>
       </div>
     </div>
 
     <div class="card">
-      <h2>So wird gespielt</h2>
-      <div id="rules"></div>
+      <h2>🎄 Wer ist dabei?</h2>
+      <div class="warn" id="a-warn" hidden></div>
+      <ul class="players" id="a-list"></ul>
+    </div>
+
+    <div class="error" id="a-error" hidden></div>
+    <button class="btn block green big" id="start-game" type="button">🎲 Mörder zuteilen</button>
+    <p class="center small light-text" id="start-hint"></p>
+  </section>
+
+  <!-- Während des Spiels -->
+  <section id="phase-laeuft" hidden>
+    <div class="stat-hero">
+      <div class="big"><span id="l-alive">0</span> <span class="of">von <span id="l-total">0</span></span></div>
+      <div class="label">leben noch</div>
+      <div class="bar"><div class="bar-fill" id="l-bar"></div></div>
+    </div>
+    <div class="tiles">
+      <div class="tile"><div class="num" id="l-kills">0</div><div class="lbl">🔪 Morde</div></div>
+      <div class="tile"><div class="num" id="l-gone">0</div><div class="lbl">🚪 gegangen</div></div>
+      <div class="tile"><div class="num" id="l-time">0 Min</div><div class="lbl">⏱️ Spielzeit</div></div>
+      <div class="tile"><div class="num" id="l-last">–</div><div class="lbl">🕯️ letzter Mord</div></div>
     </div>
 
     <div class="card">
-      <h2>Für Notfälle</h2>
-      <details>
-        <summary>🙈 Gesamte Auslosung anzeigen (Spoiler!)</summary>
-        <p class="muted small">Zeigt die Startaufträge aller Gäste. Nur öffnen, wenn du nicht mitspielst oder es wirklich nötig ist.</p>
-        <table class="overview" id="overview"></table>
-      </details>
-      <details>
-        <summary>🛟 Spielstand eines Gastes wiederherstellen</summary>
-        <p class="muted small">Falls ein Handy den Spielstand verloren hat (anderer Browser, privater Modus …): Stelle hier den aktuellen Auftrag des Gastes ein. Der Gast tippt den Code in seiner App unter „Code eingeben“ ein.</p>
-        <label for="r-player">Gast</label>
-        <select id="r-player"></select>
-        <label for="r-target">Aktuelles Ziel</label>
-        <select id="r-target"></select>
-        <label for="r-weapon">Gegenstand</label>
-        <select id="r-weapon"></select>
-        <label for="r-place">Ort</label>
-        <select id="r-place"></select>
-        <div class="code-big" id="r-code">—</div>
-      </details>
+      <h2>💚 Lebt noch</h2>
+      <p class="muted small">Jemand ist nach Hause gegangen? Tipp auf 🚪. Wer ihn gejagt hat, bekommt automatisch sein Ziel.</p>
+      <ul class="players" id="l-alive-list"></ul>
+    </div>
+    <div class="card">
+      <h2>💀 Raus</h2>
+      <ul class="players" id="l-out-list"></ul>
+    </div>
+    <div class="error" id="l-error" hidden></div>
+    <div class="row center-row">
+      <button class="btn ghost small light" id="end-game" type="button">🏁 Spiel jetzt beenden</button>
+      <button class="btn ghost small light" id="back-to-signup" type="button">↩ Zurück zur Anmeldung</button>
     </div>
   </section>
 
-  <footer>
-    Läuft komplett im Browser, ohne Server und ohne Datenbank. Die Auslosung wird nur auf diesem Gerät gespeichert.
-  </footer>
+  <!-- Nach dem Spiel -->
+  <section id="phase-beendet" hidden>
+    <div class="card status-win" id="e-winner"></div>
+    <div class="card">
+      <h2>🏆 Ranking</h2>
+      <div id="e-ranking"></div>
+    </div>
+    <div class="card">
+      <h2>✨ Fun-Facts</h2>
+      <ul class="facts" id="e-facts"></ul>
+    </div>
+    <div class="card">
+      <h2>🔗 Die Mordkette</h2>
+      <ol class="timeline" id="e-chain"></ol>
+    </div>
+    <div class="row center-row">
+      <button class="btn ghost small light" id="again" type="button">↩ Nochmal spielen (gleiche Gäste)</button>
+      <button class="btn ghost small light" id="new-game" type="button">Neues Spiel</button>
+    </div>
+    <div class="card">
+      <h2>🧹 Daten löschen</h2>
+      <p class="muted small">Wenn die Party vorbei ist: Löscht dieses Spiel mit allen Namen, Passwörtern und dem Spielverlauf endgültig aus der Datenbank. Macht vorher ein Foto vom Ranking, falls ihr es behalten wollt.</p>
+      <button class="btn block ghost" id="delete-all" type="button">Alle Daten dieses Spiels löschen</button>
+    </div>
+  </section>
+
+  <div class="row center-row">
+    <button class="btn ghost small light" id="logout" type="button" hidden>Abmelden</button>
+  </div>
+
+  <p class="center small"><a class="light-link" href="datenschutz.html">Datenschutz</a></p>
+
+  <details class="card" id="rules-card" hidden>
+    <summary>📜 Spielregeln</summary>
+    <div id="rules"></div>
+  </details>
 </main>
 
-<!-- QR-Anzeige -->
-<div class="modal" id="qr-modal" hidden role="dialog" aria-modal="true" aria-labelledby="qr-name">
+<!-- QR groß -->
+<div class="modal" id="qr-modal" hidden role="dialog" aria-modal="true" aria-labelledby="qr-title">
   <div class="sheet">
-    <p class="muted small" style="margin:0">Geheimer Auftrag für</p>
-    <h2 id="qr-name"></h2>
+    <p class="muted small" style="margin:0">Alle Gäste scannen diesen Code</p>
+    <h2 id="qr-title"></h2>
     <div class="qr" id="qr-box"></div>
-    <p class="muted small">Mit der Handykamera scannen. Der Code verrät nicht, wer das Ziel ist.</p>
-    <div class="row" style="justify-content:center">
-      <button class="btn ghost small" id="qr-copy" type="button">Link kopieren</button>
-      <button class="btn small green" id="qr-done" type="button">✓ Erledigt</button>
-    </div>
+    <p class="muted small">Vorname, erster Buchstabe vom Nachnamen und ein Passwort eintragen. Fertig!</p>
+    <button class="btn small green" id="qr-close" type="button">✓ Schließen</button>
   </div>
 </div>
 
-<div id="print-area"></div>
-
 <script src="vendor/qrcode.js"></script>
+<script src="js/config.js"></script>
 <script src="js/common.js"></script>
+<script src="js/backend.js"></script>
 <script src="js/rules.js"></script>
-<script src="js/spielleiter.js"></script>
+<script src="js/cockpit.js"></script>
 </body>
 </html>

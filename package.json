@@ -1,0 +1,17 @@
+{
+  "name": "moerderspiel",
+  "private": true,
+  "description": "Mörderspiel für die Weihnachtsparty – statische Web-App mit Supabase-Anmeldung",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "test:logic": "node --test tests/logic.test.js",
+    "test:db": "node --test tests/db.test.js",
+    "test:e2e": "node --test tests/e2e.test.js",
+    "serve": "node tests/support/server.js",
+    "screenshots": "node tests/support/screenshots.js"
+  },
+  "devDependencies": {
+    "pg": "^8.23.1",
+    "playwright": "^1.49.0"
+  }
+}

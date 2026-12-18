@@ -1,54 +1,69 @@
 # 🎄 Mörderspiel
 
-Ein Mörderspiel für die Weihnachtsparty, als kleine Web-App ohne Server, ohne Datenbank und ohne Build-Schritt. Läuft kostenlos auf GitHub Pages und auf jedem Handy.
+Ein Mörderspiel für die **Friendsmas Party Marie & Jan**, als handyfreundliche Web-App. Läuft kostenlos auf GitHub Pages, der Spielstand liegt in Supabase.
 
-## So funktioniert's
+## So läuft der Abend
 
-1. **Spielleitung** öffnet die Seite (`index.html`), trägt am Abend die Gäste ein und tippt auf **Auslosen**. Die App bildet eine zufällige Kette (jeder jagt genau einen anderen, alle zusammen bilden einen Kreis) und gibt jedem einen Gegenstand und einen Ort.
-2. Jeder Gast bekommt **seinen eigenen Link**: QR-Code am Handy der Spielleitung scannen, Link per Messenger teilen oder alle QR-Codes ausdrucken und verteilen. Der Auftrag steckt verschleiert im Link, ein Blick auf den Link verrät nichts.
-3. **Auftrag:** Bring dein Ziel dazu, deinen Gegenstand von dir anzunehmen, während ihr beide am Ort seid. Dann: „Frohe Weihnachten, du bist tot.“
-4. **Wer ermordet wurde**, tippt auf „Ich wurde ermordet“ und gibt dem Mörder den angezeigten 8-stelligen Code (z. B. `K7QM-3XPA`).
-5. **Der Mörder** tippt den Code bei sich ein und übernimmt damit den aktuellen Auftrag seines Opfers. Wer als Letzter übrig bleibt, hat gewonnen.
+1. **Spielleitung** öffnet die Startseite (das Cockpit), legt mit einem Admin-Passwort ein Spiel an und zeigt den QR-Code herum.
+2. **Gäste** scannen den QR-Code und melden sich mit Vornamen, erstem Buchstaben des Nachnamens und einem frei wählbaren Passwort an. Die Spielleitung kann selbst mitspielen und meldet sich dafür genauso an.
+3. Im Cockpit sieht die Spielleitung live, wer angemeldet ist, und tippt auf **„Mörder zuteilen“** (ab 3 Gästen). Die App bildet einen zufälligen Kreis: Jeder jagt genau eine Person.
+4. **Morden:** Gib deinem Ziel irgendetwas in die Hand (Getränk, Süßigkeit, Stift …). Sobald es angenommen ist: „Frohe Weihnachten, du bist tot.“
+5. **Opfer** tippt „Ich wurde ermordet“ und zeigt seine 4-stellige PIN. **Mörder** tippt die PIN ein und übernimmt das Ziel des Opfers.
+6. **Früher nach Hause?** Der Gast tippt „Ich gehe nach Hause“, oder die Spielleitung tippt im Cockpit bei ihm auf 🚪. Wer ihn gejagt hat, bekommt automatisch sein Ziel.
+7. **Ende:** Wer als Letzter übrig bleibt, gewinnt. Die Spielleitung kann auch vorher beenden, dann zählen die Morde. Alle sehen Ranking, das Cockpit zusätzlich Fun-Facts und die komplette Mordkette.
 
-Gegenstände und Orte lassen sich vor dem Auslosen anpassen (am besten an eure Wohnung).
+Das Cockpit zeigt während des Spiels nur, wer noch lebt und wer raus ist, nie wer wen jagt oder wer führt. So kann die Spielleitung mitspielen.
 
-### Notfälle
+## Einrichten (einmalig)
 
-- **Handy hat den Spielstand verloren** (anderer Browser, privater Modus): Unter „Für Notfälle“ auf der Spielleitungsseite den aktuellen Auftrag des Gastes einstellen. Der Gast tippt den angezeigten Wiederherstellungs-Code in seiner App ein.
-- **Gesamte Auslosung ansehen:** ebenfalls unter „Für Notfälle“ (Spoiler!).
-- Die Auslosung wird nur im Browser der Spielleitung gespeichert. Also am besten auf dem Gerät auslosen, das man den ganzen Abend dabeihat.
+### 1. Supabase
 
-## GitHub Pages aktivieren
+1. In [Supabase](https://supabase.com/dashboard) das Projekt öffnen (Region am besten EU, z. B. Frankfurt).
+2. **SQL Editor** → Inhalt von [`supabase/schema.sql`](supabase/schema.sql) einfügen → **Run**. Das legt die Tabellen und Funktionen an (alles mit Präfix `moerder_`) und darf auch mehrfach laufen.
+3. **Project Settings → API Keys**: die Projekt-URL und den **Publishable Key** (`sb_publishable_…`) kopieren.
+4. Beides in [`js/config.js`](js/config.js) eintragen.
 
-1. Im Repository auf **Settings → Pages** gehen.
-2. Unter **Build and deployment** bei *Source* „**Deploy from a branch**“ wählen.
-3. Bei *Branch* `main` und Ordner `/ (root)` auswählen, **Save** klicken.
-4. Nach ein bis zwei Minuten ist das Spiel erreichbar unter
-   **https://jasandi.github.io/moerderspiel/**
+Der Publishable Key ist zum Veröffentlichen gedacht. Die Tabellen sind für den Browser komplett gesperrt (Row Level Security an, keine Rechte). Der Browser kann nur die Mörderspiel-Funktionen aufrufen, und die prüfen jeweils das Token der Spielleitung bzw. des Gastes.
 
-Hinweis: Bei einem kostenlosen GitHub-Konto funktioniert Pages nur für öffentliche Repositories (dieses ist öffentlich). Das ist unbedenklich: Die Aufträge stehen nicht im Repository, sie entstehen erst am Abend im Browser.
+### 2. GitHub Pages
 
-## Lokal ausprobieren
+1. Im Repository **Settings → Pages**.
+2. Bei *Source* „**Deploy from a branch**“, Branch `main`, Ordner `/ (root)`, **Save**.
+3. Nach ein, zwei Minuten läuft das Spiel unter **https://jasandi.github.io/moerderspiel/**
 
-Einfach `index.html` im Browser öffnen, oder für einen Test mit mehreren Geräten im WLAN:
+## Datenschutz
+
+- Gespeichert werden nur: Vorname + Nachname-Initial, das Passwort als bcrypt-Hash und der Spielverlauf.
+- Kurzer Hinweis auf der Anmeldeseite, alles Weitere auf [`datenschutz.html`](datenschutz.html).
+- Keine Cookies, keine Tracker, keine externen Schriften oder Skripte. Die QR-Bibliothek liegt in `vendor/`.
+- Nach der Party im Cockpit **„Alle Daten dieses Spiels löschen“**. Spiele, die älter als 14 Tage sind, werden außerdem bei der nächsten Nutzung automatisch gelöscht.
+
+## Tests
+
+Die Tests laufen gegen ein lokales Postgres (spielt Supabase nach) und mit Playwright im Handy-Format.
 
 ```sh
-python3 -m http.server 8000
+npm install
+npx playwright install chromium
+PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres npm test
 ```
 
-und dann `http://<IP-des-Rechners>:8000` aufrufen.
+- `tests/db.test.js`: Datenbank wie aus dem Browser aufgerufen. Zugriffsschutz, Anmeldung, Start, PIN-Sperre, gleichzeitige Morde, Heimgehen, Neu-Zuteilen, Löschen und zwei komplette Partys mit **40 Gästen**.
+- `tests/e2e.test.js`: echte Browser, jeder Gast mit eigenem „Handy“. Spielleitung, Anmeldung, falsche PIN, vorzeitiges Ende und eine komplette Partie mit **40 Gästen** samt Heimgehern.
+- `npm run screenshots` spielt einen Abend mit 8 Gästen durch und legt Screenshots in `screenshots/` ab.
+- `npm run serve` startet die App mit Test-Datenbank zum Ausprobieren auf http://localhost:8000.
 
-## Technik
+Die Tests laufen auch automatisch bei jedem Push (GitHub Actions).
 
-- Reines HTML, CSS und JavaScript, keine Abhängigkeiten außer [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT, liegt in `vendor/`).
-- Der Link-Inhalt steht hinter dem `#` und wird deshalb nie an einen Server geschickt. Er ist komprimiert und verschleiert, aber nicht wirklich verschlüsselt: Wer den Quelltext studiert, könnte schummeln. Für eine Party reicht das.
-- Die Codes enthalten den aktuellen Auftrag des Opfers plus eine Prüfsumme, sodass nur der richtige Code zum richtigen Ziel passt.
-- Bis zu 60 Gäste.
+## Dateien
 
 | Datei | Inhalt |
 | --- | --- |
-| `index.html`, `js/spielleiter.js` | Spielleitung: Gäste eintragen, auslosen, Links/QR-Codes verteilen |
-| `spiel.html`, `js/gast.js` | Gastseite: Auftrag, Code eingeben, „Ich wurde ermordet“ |
-| `js/common.js` | Link-Kodierung, Codes, Hilfsfunktionen |
-| `js/rules.js` | Spielregeln |
-| `css/style.css` | Weihnachtliches Design, Druckansicht für QR-Karten |
+| `index.html`, `js/cockpit.js` | Cockpit der Spielleitung |
+| `spiel.html`, `js/gast.js` | App für die Gäste (Anmeldung bis Endstand) |
+| `datenschutz.html` | Datenschutzhinweis |
+| `js/backend.js` | Aufrufe der Supabase-Funktionen |
+| `js/config.js` | Supabase-URL, Publishable Key, Motto |
+| `js/common.js`, `js/rules.js`, `css/style.css` | Hilfsfunktionen, Spielregeln, weihnachtliches Design |
+| `supabase/schema.sql` | Tabellen und Funktionen für Supabase |
+| `tests/` | Tests und Testserver |

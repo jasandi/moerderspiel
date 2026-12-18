@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0d1b2a">
   <meta name="robots" content="noindex">
   <meta name="referrer" content="no-referrer">
-  <title>Mörderspiel – Dein Auftrag</title>
+  <title>Mörderspiel</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -15,84 +15,126 @@
   <header class="hero">
     <span class="emoji">🎄🔪🎁</span>
     <h1>Mörderspiel</h1>
-    <p id="party-title"></p>
+    <p><span class="motto" id="motto"></span></p>
   </header>
 
   <div class="card" id="load-error" hidden>
     <h2>Hoppla</h2>
     <p id="load-error-text"></p>
-    <p class="muted">Bitte lass dir den Link oder QR-Code von der Spielleitung noch einmal geben.</p>
   </div>
 
-  <div id="app" hidden>
+  <!-- Anmelden / Einloggen -->
+  <section id="v-signup" hidden>
     <div class="card">
-      <h2 id="hello"></h2>
-      <p class="muted">Dein Auftrag ist geheim. Schau ihn dir nur an, wenn dir niemand über die Schulter guckt.</p>
+      <h2 id="signup-title">🎅 Mach mit!</h2>
+      <p id="signup-intro">Trag dich ein. Sobald alle da sind, teilt die Spielleitung die Mörder zu, und dein geheimes Ziel erscheint hier auf deinem Handy.</p>
+      <form id="signup-form" autocomplete="off" novalidate>
+        <div class="name-row">
+          <div>
+            <label for="first">Vorname</label>
+            <input type="text" id="first" maxlength="30" autocomplete="given-name" autocapitalize="words">
+          </div>
+          <div>
+            <label for="initial">Nachname</label>
+            <input type="text" id="initial" class="initial" maxlength="1" autocapitalize="characters" placeholder="M" aria-label="Erster Buchstabe des Nachnamens">
+          </div>
+        </div>
+        <p class="muted small">Vorname und der <strong>erste Buchstabe</strong> deines Nachnamens, z. B. „Anna“ und „M“.</p>
+        <label for="pass">Passwort <span class="muted">(frei wählbar, mind. 4 Zeichen)</span></label>
+        <input type="password" id="pass" maxlength="72" autocomplete="new-password">
+        <p class="muted small">Damit kommst du wieder rein, falls du die Seite schließt oder das Handy wechselst. Bitte kein wichtiges Passwort nehmen.</p>
+        <p class="privacy small">🔒 Gespeichert werden nur dein Name (Vorname + Buchstabe), dein Passwort verschlüsselt und der Spielverlauf, und das nur für dieses Spiel. Nach der Party wird alles gelöscht. <a href="datenschutz.html">Mehr zum Datenschutz</a></p>
+        <div class="error" id="signup-error" hidden></div>
+        <button class="btn block green big" type="submit" style="margin-top:12px" id="signup-btn">Ich bin dabei! 🎄</button>
+      </form>
     </div>
+  </section>
 
-    <div class="card status-win" id="win" hidden>
-      <span class="emoji">🏆</span>
-      <h2>Du hast gewonnen!</h2>
-      <p>Alle anderen sind erledigt. Frohe Weihnachten, Meistermörder!</p>
-      <p id="win-kills"></p>
+  <!-- Warten auf den Start -->
+  <section id="v-wait" hidden>
+    <div class="card waiting">
+      <span class="emoji">🎁</span>
+      <h2 id="wait-hello"></h2>
+      <p><strong>Du bist angemeldet.</strong> Warte, bis die Spielleitung die Mörder zuteilt<span class="dots"></span></p>
+      <p class="muted small">Lass diese Seite offen. Dein Ziel erscheint hier automatisch.</p>
     </div>
+  </section>
 
-    <div class="card status-dead" id="dead" hidden>
-      <span class="emoji">💀</span>
-      <h2>Du wurdest ermordet</h2>
-      <p>Gib diesen Code deinem Mörder. Er schaltet damit deinen Auftrag frei.</p>
-      <div class="code-big" id="death-code"></div>
-      <p class="muted small">Und dann: Mund halten und weiterfeiern. 🍷</p>
+  <!-- Im Spiel -->
+  <section id="v-play" hidden>
+    <div class="card notice" id="notice" hidden>
+      <p id="notice-text"></p>
+      <button class="btn small green" id="notice-ok" type="button">Alles klar</button>
     </div>
 
     <div class="card mission" id="mission">
       <div class="cover" id="cover">
         <span class="emoji">🤫</span>
-        <button class="btn" id="reveal" type="button">Auftrag anzeigen</button>
+        <p class="muted small" style="margin:0 0 10px">Hallo <span id="me-name"></span>! Schau nur hin, wenn niemand mitliest.</p>
+        <button class="btn" id="reveal" type="button">Mein Ziel anzeigen</button>
       </div>
       <div id="mission-body" hidden>
         <div class="label">Dein Ziel</div>
         <div class="value target" id="m-target"></div>
-        <div class="label">Gegenstand</div>
-        <div class="value" id="m-weapon"></div>
-        <div class="label">Ort</div>
-        <div class="value" id="m-place"></div>
-        <p class="sentence" id="m-sentence"></p>
+        <p class="sentence">Gib <strong id="m-target2"></strong> irgendetwas in die Hand: ein Getränk, eine Süßigkeit, einen Stift … Sobald es angenommen ist, flüsterst du: <em>„Frohe Weihnachten, du bist tot.“</em></p>
         <button class="btn ghost small" id="hide" type="button" style="margin-top:12px">🙈 Wieder verstecken</button>
       </div>
     </div>
 
     <div class="card" id="kill-card">
       <h2>🎯 Ziel erwischt?</h2>
-      <p>Lass dir von deinem Opfer den Code geben und tipp ihn hier ein. Dann bekommst du dessen Auftrag.</p>
+      <p>Lass dir von deinem Opfer die 4-stellige PIN geben und tipp sie hier ein.</p>
       <form id="kill-form" autocomplete="off">
-        <input type="text" class="code" id="code-input" placeholder="XXXX-XXXX" maxlength="12" inputmode="text" autocapitalize="characters" spellcheck="false" aria-label="Code eingeben">
-        <div id="code-msg" hidden></div>
-        <button class="btn block green" type="submit" style="margin-top:10px">Code eingeben</button>
+        <input type="text" class="code" id="pin-input" placeholder="0000" maxlength="7" inputmode="numeric" spellcheck="false" aria-label="PIN eingeben">
+        <div id="kill-msg" hidden></div>
+        <button class="btn block green" type="submit" style="margin-top:10px">PIN eingeben</button>
       </form>
-    </div>
-
-    <div class="card" id="history-card" hidden>
-      <h2>☠️ Deine Opfer</h2>
-      <ul class="history" id="history"></ul>
     </div>
 
     <div class="card" id="die-card">
       <h2>🔪 Erwischt worden?</h2>
-      <p>Hat dich jemand mit dem richtigen Gegenstand am richtigen Ort erwischt? Dann tipp hier und gib dem Mörder deinen Code.</p>
-      <button class="btn block" id="die" type="button">Ich wurde ermordet</button>
+      <div id="die-ask">
+        <p>Hat dir dein Mörder etwas in die Hand gegeben und du hast es angenommen? Dann zeig ihm deine PIN.</p>
+        <button class="btn block" id="die" type="button">Ich wurde ermordet</button>
+      </div>
+      <div id="die-pin" hidden>
+        <p>Gib diese PIN deinem Mörder. Sobald er sie eingetippt hat, bist du raus.</p>
+        <div class="code-big" id="my-pin"></div>
+        <button class="btn ghost small" id="die-cancel" type="button">Doch nicht, PIN verstecken</button>
+      </div>
     </div>
 
+    <p class="center small light-text" id="play-stats"></p>
+  </section>
+
+  <!-- Raus / gewonnen / Ende -->
+  <section id="v-out" hidden>
+    <div class="card status-dead" id="out-card"></div>
+  </section>
+  <section id="v-end" hidden>
+    <div class="card status-win" id="end-card"></div>
     <div class="card">
-      <details>
-        <summary>📜 Spielregeln</summary>
-        <div id="rules"></div>
-      </details>
+      <h2>🏆 Endstand</h2>
+      <div id="end-ranking"></div>
     </div>
+  </section>
+
+  <details class="card" id="rules-card">
+    <summary>📜 Spielregeln</summary>
+    <div id="rules"></div>
+  </details>
+
+  <p class="center small"><a class="light-link" href="datenschutz.html">Datenschutz</a></p>
+
+  <div class="row center-row">
+    <button class="btn ghost small light" id="go-home" type="button" hidden>🏠 Ich gehe nach Hause</button>
+    <button class="btn ghost small light" id="switch" type="button" hidden>Nicht du? Abmelden</button>
   </div>
 </main>
 
+<script src="js/config.js"></script>
 <script src="js/common.js"></script>
+<script src="js/backend.js"></script>
 <script src="js/rules.js"></script>
 <script src="js/gast.js"></script>
 </body>

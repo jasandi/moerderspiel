@@ -1,113 +1,195 @@
+// Gäste-App: anmelden, warten, Ziel sehen, PIN eingeben, ermordet werden,
+// nach Hause gehen, Endstand. Der Spielstand liegt in Supabase.
 (async () => {
   'use strict';
   const { $, esc } = MS;
+  const POLL_MS = 4000;
   MS.snow(30);
   $('#rules').innerHTML = RULES_HTML;
+  $('#motto').textContent = MS.motto();
 
-  let game;
-  try {
-    if (!location.hash || location.hash.length < 10) throw new Error('In diesem Link fehlt dein Auftrag.');
-    game = await MS.decodePayload(location.hash);
-    if (!game || !Array.isArray(game.n) || typeof game.i !== 'number') throw new Error('Dieser Link ist ungültig.');
-  } catch (e) {
-    $('#load-error-text').textContent = e.message || 'Dieser Link ist ungültig.';
-    $('#load-error').hidden = false;
-    return;
-  }
+  const runde = location.hash.replace(/^#/, '').trim();
+  const STORE = `ms:gast:${runde}`;
+  let me = MS.load(STORE);   // { id, token, name }
+  let st = null;              // letzter Stand vom Server
+  let timer = null;
+  let pinShown = false;
+  let lastTarget = null;
 
-  const me = game.i;
-  const myName = game.n[me];
-  const STORE = `ms:p:${game.g}:${me}`;
-  // Spielstand auf diesem Gerät: aktueller Auftrag, Opfer, tot/gewonnen
-  const state = Object.assign({ m: game.m, kills: [], dead: false, deathCode: null, won: false }, MS.load(STORE, {}));
-  const persist = () => MS.save(STORE, state);
+  const views = ['v-signup', 'v-wait', 'v-play', 'v-out', 'v-end'];
+  const showView = id => views.forEach(v => { $('#' + v).hidden = v !== id; });
+  const msg = (box, text, ok) => { box.className = ok ? 'ok' : 'error'; box.textContent = text || ''; box.hidden = !text; };
+  const fail = text => { $('#load-error-text').textContent = text; $('#load-error').hidden = false; showView(null); };
 
-  document.title = `Mörderspiel – ${myName}`;
-  $('#party-title').textContent = game.t || 'Frohe Weihnachten!';
-  $('#hello').textContent = `Hallo, ${myName}! 🎅`;
-  $('#app').hidden = false;
+  if (!SB.enabled) return fail('Das Spiel ist noch nicht eingerichtet.');
+  if (!/^[0-9a-f-]{36}$/i.test(runde)) return fail('Dieser Link ist unvollständig. Bitte den QR-Code der Spielleitung scannen.');
 
-  function render() {
-    const [t, w, p] = state.m;
-    $('#m-target').textContent = game.n[t];
-    $('#m-weapon').textContent = game.w[w];
-    $('#m-place').textContent = game.p[p];
-    $('#m-sentence').innerHTML =
-      `Bring <strong>${esc(game.n[t])}</strong> dazu, <strong>${esc(game.w[w])}</strong> von dir anzunehmen, während ihr beide <strong>${esc(game.p[p])}</strong> seid.`;
+  // ---------- Anmelden ----------
+  const first = $('#first'), initial = $('#initial');
+  initial.addEventListener('input', () => { initial.value = initial.value.replace(/[^A-Za-zÄÖÜäöü]/g, '').slice(0, 1).toUpperCase(); });
 
-    const playing = !state.dead && !state.won;
-    $('#win').hidden = !state.won;
-    $('#dead').hidden = !state.dead;
-    $('#death-code').textContent = state.deathCode || '';
-    $('#mission').hidden = !playing;
-    $('#kill-card').hidden = !playing;
-    $('#die-card').hidden = !playing;
-
-    $('#history-card').hidden = !state.kills.length;
-    $('#history').innerHTML = state.kills.map(k => `<li>🗡️ ${esc(k)}</li>`).join('');
-    $('#win-kills').textContent = state.kills.length === 1 ? '1 Opfer geht auf dein Konto.' : `${state.kills.length} Opfer gehen auf dein Konto.`;
-  }
-
-  // Auftrag auf- und zudecken
-  const showMission = on => { $('#cover').hidden = on; $('#mission-body').hidden = !on; };
-  $('#reveal').addEventListener('click', () => showMission(true));
-  $('#hide').addEventListener('click', () => showMission(false));
-  // Beim Wechsel in eine andere App wieder verstecken
-  document.addEventListener('visibilitychange', () => { if (document.hidden) showMission(false); });
-
-  // Code eines Opfers (oder Notfall-Code der Spielleitung) eingeben
-  const msg = $('#code-msg');
-  function say(text, ok) {
-    msg.className = ok ? 'ok' : 'error';
-    msg.textContent = text;
-    msg.hidden = false;
-  }
-  $('#kill-form').addEventListener('submit', e => {
-    e.preventDefault();
-    const input = $('#code-input').value;
-    if (MS.normalizeCode(input).length !== 8) return say('Ein Code hat 8 Zeichen, z. B. K7QM-3XPA.');
-
-    const victim = state.m[0];
-    const next = MS.readKillCode(game.g, victim, input);
-    if (next) {
-      state.kills.push(game.n[victim]);
-      if (next[0] === me) {
-        state.won = true;
-        persist(); render();
-        MS.confetti();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        return;
+  async function showSignup(errorText) {
+    me = null; MS.forget(STORE); stopPolling();
+    $('#switch').hidden = true; $('#go-home').hidden = true;
+    showView('v-signup');
+    if (errorText) msg($('#signup-error'), errorText);
+    try {
+      const info = await SB.rundeInfo(runde);
+      if (!info) return fail('Dieses Spiel gibt es nicht (mehr). Bitte den QR-Code der Spielleitung nochmal scannen.');
+      $('#motto').textContent = MS.motto(info.titel);
+      if (info.phase !== 'anmeldung') {
+        $('#signup-title').textContent = '🔑 Wieder einloggen';
+        $('#signup-intro').innerHTML = 'Das Spiel läuft schon. <strong>Schon angemeldet?</strong> Dann mit demselben Namen und Passwort wieder rein.';
+        $('#signup-btn').textContent = 'Einloggen';
       }
-      state.m = next;
-      persist(); render();
-      $('#code-input').value = '';
-      showMission(false);
-      say(`🎉 ${game.n[victim]} ist erledigt! Dein neuer Auftrag wartet oben.`, true);
-      MS.confetti();
+    } catch (e) { msg($('#signup-error'), e.message); }
+  }
+
+  $('#signup-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const box = $('#signup-error');
+    const f = first.value.trim().replace(/\s+/g, ' ');
+    const i = initial.value.trim().toUpperCase();
+    const pw = $('#pass').value;
+    if (!f) return msg(box, 'Bitte gib deinen Vornamen ein.');
+    if (!/^[A-ZÄÖÜ]$/.test(i)) return msg(box, 'Bitte den ersten Buchstaben deines Nachnamens eintragen.');
+    if (pw.length < 4) return msg(box, 'Das Passwort braucht mindestens 4 Zeichen.');
+    const name = `${f.charAt(0).toUpperCase()}${f.slice(1)} ${i}`;
+    const btn = e.submitter; btn.disabled = true;
+    try {
+      const r = await SB.anmelden(runde, name, pw);
+      me = { id: r.id, token: r.token, name: r.name };
+      MS.save(STORE, me);
+      msg(box, '');
+      startPolling();
+    } catch (err) { msg(box, err.message); }
+    btn.disabled = false;
+  });
+
+  $('#switch').addEventListener('click', () => {
+    if (confirm('Abmelden? Mit deinem Namen und Passwort kommst du jederzeit wieder rein.')) showSignup();
+  });
+
+  // ---------- Stand holen ----------
+  async function check() {
+    if (!me) return;
+    try {
+      const s = await SB.meinStatus(me);
+      if (!s) return showSignup('Du bist auf diesem Handy nicht mehr angemeldet (oder die Spielleitung hat dich entfernt). Bitte nochmal einloggen.');
+      st = s;
+      render();
+    } catch (err) {
+      $('#play-stats').textContent = '⚠️ ' + err.message;
+    }
+  }
+  function startPolling() { stopPolling(); check(); timer = setInterval(check, POLL_MS); }
+  function stopPolling() { if (timer) clearInterval(timer); timer = null; }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) hideMission();
+    else if (me) check();
+  });
+
+  // ---------- Darstellung ----------
+  function render() {
+    $('#motto').textContent = MS.motto(st.titel);
+    $('#switch').hidden = false;
+    $('#go-home').hidden = !(st.phase === 'laeuft' && st.status === 'lebt');
+
+    if (st.phase === 'anmeldung') {
+      $('#wait-hello').textContent = `Du bist dabei, ${st.name}! 🎅`;
+      pinShown = false; lastTarget = null;
+      return showView('v-wait');
+    }
+    if (st.phase === 'beendet') return renderEnd();
+
+    if (st.status === 'lebt') {
+      showView('v-play');
+      $('#me-name').textContent = st.name;
+      if (st.ziel !== lastTarget) {
+        if (lastTarget) hideMission();
+        lastTarget = st.ziel;
+      }
+      $('#m-target').textContent = st.ziel;
+      $('#m-target2').textContent = st.ziel;
+      $('#notice').hidden = !st.hinweis;
+      $('#notice-text').textContent = st.hinweis ? `🚪 ${st.hinweis}` : '';
+      $('#die-ask').hidden = pinShown;
+      $('#die-pin').hidden = !pinShown;
+      $('#my-pin').textContent = st.pin || '';
+      $('#play-stats').textContent = `Noch ${st.lebend} von ${st.gesamt} im Spiel · deine Morde: ${st.kills}`;
       return;
     }
+    // raus
+    showView('v-out');
+    const k = st.kills === 1 ? '1 Mord' : `${st.kills} Morde`;
+    $('#out-card').innerHTML = st.status === 'gegangen'
+      ? `<span class="emoji">🏠</span><h2>Gute Heimfahrt, ${esc(st.name)}!</h2><p>Du bist ausgestiegen. Danke fürs Mitspielen! Auf deinem Konto: ${k}.</p>`
+      : `<span class="emoji">💀</span><h2>Du wurdest ermordet</h2><p>Mund halten und weiterfeiern. 🍷 Auf deinem Konto: ${k}.</p><p class="muted small">Noch ${st.lebend} von ${st.gesamt} im Spiel. Den Endstand siehst du hier, sobald das Spiel vorbei ist.</p>`;
+  }
 
-    const restored = MS.readRestoreCode(game.g, me, input);
-    if (restored) {
-      state.m = restored;
-      persist(); render();
-      $('#code-input').value = '';
-      showMission(false);
-      return say('🛟 Spielstand wiederhergestellt. Dein Auftrag ist wieder aktuell.', true);
-    }
+  let endShown = false;
+  function renderEnd() {
+    showView('v-end');
+    const won = st.status === 'sieger';
+    const k = st.kills === 1 ? '1 Mord' : `${st.kills} Morde`;
+    $('#end-card').innerHTML = won
+      ? `<span class="emoji">🏆</span><h2>Du hast gewonnen!</h2><p>Bis zum Schluss überlebt. Frohe Weihnachten, Meistermörder! (${k})</p>`
+      : `<span class="emoji">🏁</span><h2>Das Spiel ist vorbei</h2><p>Du: ${k}. Hier ist der Endstand:</p>`;
+    $('#end-ranking').innerHTML = MS.rankingHtml(st.ranking || []);
+    if (!endShown) { endShown = true; if (won) MS.confetti(); }
+  }
 
-    say(`Dieser Code passt nicht zu deinem Ziel ${game.n[victim]}. Vertippt? Versuch es noch einmal.`);
+  // ---------- Ziel auf- und zudecken ----------
+  function hideMission() { $('#cover').hidden = false; $('#mission-body').hidden = true; }
+  $('#reveal').addEventListener('click', () => { $('#cover').hidden = true; $('#mission-body').hidden = false; });
+  $('#hide').addEventListener('click', hideMission);
+
+  $('#notice-ok').addEventListener('click', async () => {
+    $('#notice').hidden = true;
+    try { await SB.hinweisGelesen(me); } catch (e) { /* egal */ }
   });
 
-  // Ermordet werden
+  // ---------- PIN eingeben (Mord) ----------
+  $('#kill-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const box = $('#kill-msg');
+    const pin = $('#pin-input').value.replace(/[oO]/g, '0').replace(/\D/g, '');
+    if (pin.length !== 4) return msg(box, 'Die PIN hat 4 Ziffern.');
+    const btn = e.submitter; btn.disabled = true;
+    try {
+      const r = await SB.mord(me, pin);
+      if (r.ergebnis === 'falsch') {
+        msg(box, r.gesperrt
+          ? 'Falsche PIN. Nach 3 Fehlversuchen musst du eine Minute warten.'
+          : `Diese PIN passt nicht zu deinem Ziel ${r.ziel}. Vertippt? Versuch es noch einmal.`);
+      } else {
+        $('#pin-input').value = '';
+        hideMission();
+        await check();
+        if (r.ergebnis === 'sieg') { msg(box, ''); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        else msg(box, `🎉 ${r.opfer} ist erledigt! Dein neues Ziel wartet oben.`, true);
+        if (navigator.vibrate) navigator.vibrate(150);
+        MS.confetti();
+      }
+    } catch (err) { msg(box, err.message); }
+    btn.disabled = false;
+  });
+
+  // ---------- Ermordet werden ----------
   $('#die').addEventListener('click', () => {
-    if (!confirm('Wurdest du wirklich ermordet? Danach bist du raus und siehst den Code für deinen Mörder.')) return;
-    state.dead = true;
-    state.deathCode = MS.killCode(game.g, me, state.m);
-    persist(); render();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!confirm('Wurdest du wirklich ermordet? Dann zeig deinem Mörder jetzt deine PIN.')) return;
+    pinShown = true;
+    render();
+    $('#die-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  $('#die-cancel').addEventListener('click', () => { pinShown = false; render(); });
+
+  // ---------- Nach Hause gehen ----------
+  $('#go-home').addEventListener('click', async () => {
+    if (!confirm('Gehst du nach Hause? Dann bist du raus (ohne ermordet zu werden), und wer dich gejagt hat, bekommt dein Ziel.')) return;
+    try { await SB.ichGehe(me); await check(); window.scrollTo({ top: 0 }); }
+    catch (err) { alert(err.message); }
   });
 
-  persist();
-  render();
+  if (me) startPolling(); else showSignup();
 })();
