@@ -289,3 +289,44 @@ test('Datenschutz: Spielleitung löscht das ganze Spiel, alte Spiele werden aufg
   const rest = await pool.query('select count(*)::int as n from public.moerder_runden where id = $1', [old.R]);
   assert.equal(rest.rows[0].n, 0);
 });
+
+test('Raum-Ansicht: öffentlich, verrät während des Spiels nichts, Zahlen gesammelt und verzögert', async () => {
+  const raum = R => rpc('moerder_raum', { p_runde: R });
+  assert.equal(await raum('00000000-0000-0000-0000-000000000000'), null);
+  const g = await newGame('raum-ansicht');
+  const guests = await addGuests(g.R, 6);
+  let r = await raum(g.R);
+  assert.equal(r.phase, 'anmeldung');
+  assert.equal(r.angemeldet, 6);
+  assert.equal(r.namen.length, 6);
+  assert.ok(!/token|pw|id"/i.test(JSON.stringify(r)), 'keine Tokens oder IDs');
+
+  await rpc('moerder_spiel_starten', { p_runde: g.R, p_token: g.T });
+  const killer = guests[0];
+  const victim = byName(guests, (await status(killer)).ziel);
+  assert.equal((await rpc('moerder_mord', { p_gast: killer.id, p_token: killer.token, p_pin: (await status(victim)).pin })).ergebnis, 'mord');
+  const leaver = guests.find(x => x !== killer && x !== victim);
+  await rpc('moerder_ich_gehe', { p_gast: leaver.id, p_token: leaver.token });
+
+  r = await raum(g.R);
+  assert.equal(r.phase, 'laeuft');
+  assert.equal(r.gesamt, 6);
+  assert.equal(r.im_spiel, 6, 'frische Ereignisse sind noch nicht zu sehen');
+  assert.equal(r.morde, 0);
+  const json = JSON.stringify(r);
+  for (const x of guests) assert.ok(!json.includes(x.name), 'keine Namen während des Spiels');
+  assert.ok(!/ziel|pin|kette|ranking|zeit|opfer|taeter|gegangen/i.test(json), 'keine Ziele, PINs, Uhrzeiten oder Heimgeher');
+
+  // 20 Minuten später (Zeit zurückdrehen): jetzt gesammelt sichtbar, Heimgehen zählt wie raus
+  await pool.query(`update public.moerder_runden set gestartet = gestartet - interval '20 minutes' where id = $1`, [g.R]);
+  await pool.query(`update public.moerder_ereignisse set zeit = zeit - interval '20 minutes' where runde_id = $1`, [g.R]);
+  r = await raum(g.R);
+  assert.equal(r.im_spiel, 4);
+  assert.equal(r.morde, 1);
+
+  await rpc('moerder_spiel_beenden', { p_runde: g.R, p_token: g.T });
+  r = await raum(g.R);
+  assert.equal(r.phase, 'beendet');
+  assert.equal(r.ranking.length, 6);
+  assert.equal(r.kette.length, 2);
+});

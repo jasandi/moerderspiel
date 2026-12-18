@@ -437,6 +437,52 @@ returns void language sql security definer set search_path = '' as $$
   update public.moerder_gaeste g set hinweis = null where g.id = p_gast and g.token_hash = public.moerder_sha(p_token)
 $$;
 
+-- Raum-Ansicht (Tablet für alle): nur Anzeige, ohne Token.
+-- Während des Spiels werden Zähler gesammelt und verzögert gezeigt (10-Minuten-Raster,
+-- 5 Minuten zurück), ohne Uhrzeiten, Namen oder Unterschied zwischen Mord und Heimgehen.
+create or replace function public.moerder_raum(p_runde uuid)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_runde public.moerder_runden;
+  v_stand timestamptz;
+  v_gesamt int;
+  v_raus int;
+  v_morde int;
+  v_out jsonb;
+begin
+  select * into v_runde from public.moerder_runden r where r.id = p_runde;
+  if not found then return null; end if;
+  v_out := jsonb_build_object('titel', v_runde.titel, 'phase', v_runde.phase, 'jetzt', now());
+  if v_runde.phase = 'anmeldung' then
+    return v_out || jsonb_build_object(
+      'angemeldet', (select count(*) from public.moerder_gaeste g where g.runde_id = p_runde),
+      'namen', coalesce((select jsonb_agg(g.name order by lower(g.name)) from public.moerder_gaeste g where g.runde_id = p_runde), '[]'::jsonb));
+  end if;
+  v_gesamt := (select count(*) from public.moerder_gaeste g where g.runde_id = p_runde and g.status <> 'dabei');
+  if v_runde.phase = 'laeuft' then
+    v_stand := pg_catalog.date_bin(interval '10 minutes', now(), v_runde.gestartet) - interval '5 minutes';
+    select count(*), count(*) filter (where e.art = 'mord') into v_raus, v_morde
+      from public.moerder_ereignisse e where e.runde_id = p_runde and e.zeit <= v_stand;
+    return v_out || jsonb_build_object(
+      'gestartet', v_runde.gestartet,
+      'gesamt', v_gesamt,
+      'im_spiel', greatest(v_gesamt - v_raus, 1),
+      'morde', v_morde);
+  end if;
+  -- beendet: die große Show
+  return v_out || jsonb_build_object(
+    'gestartet', v_runde.gestartet,
+    'beendet', v_runde.beendet,
+    'gesamt', v_gesamt,
+    'ranking', coalesce((
+      select jsonb_agg(jsonb_build_object('name', g.name, 'kills', g.kills, 'status', g.status, 'raus_um', g.raus_um)
+                       order by (g.status = 'sieger') desc, g.kills desc, g.raus_um desc nulls first, g.name)
+      from public.moerder_gaeste g where g.runde_id = p_runde and g.status <> 'dabei'), '[]'::jsonb),
+    'kette', coalesce((
+      select jsonb_agg(jsonb_build_object('zeit', e.zeit, 'art', e.art, 'taeter', e.taeter, 'opfer', e.opfer) order by e.zeit, e.id)
+      from public.moerder_ereignisse e where e.runde_id = p_runde), '[]'::jsonb));
+end $$;
+
 -- ---------------------------------------------------------------------------
 -- Nur diese Funktionen sind für den Browser freigegeben.
 -- ---------------------------------------------------------------------------
@@ -448,7 +494,7 @@ begin
     'moerder_gast_entfernen(uuid, text, uuid)', 'moerder_spiel_starten(uuid, text)',
     'moerder_admin_gegangen(uuid, text, uuid)', 'moerder_spiel_beenden(uuid, text)', 'moerder_zur_anmeldung(uuid, text)',
     'moerder_runde_loeschen(uuid, text)',
-    'moerder_runde_info(uuid)', 'moerder_anmelden(uuid, text, text)', 'moerder_mein_status(uuid, text)',
+    'moerder_runde_info(uuid)', 'moerder_raum(uuid)', 'moerder_anmelden(uuid, text, text)', 'moerder_mein_status(uuid, text)',
     'moerder_mord(uuid, text, text)', 'moerder_ich_gehe(uuid, text)', 'moerder_hinweis_gelesen(uuid, text)'
   ] loop
     execute format('revoke all on function public.%s from public, anon, authenticated', f);
