@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1b2a">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Mörderspiel – Dein Auftrag</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main>
+  <header class="hero">
+    <span class="emoji">🎄🔪🎁</span>
+    <h1>Mörderspiel</h1>
+    <p id="party-title"></p>
+  </header>
+
+  <div class="card" id="load-error" hidden>
+    <h2>Hoppla</h2>
+    <p id="load-error-text"></p>
+    <p class="muted">Bitte lass dir den Link oder QR-Code von der Spielleitung noch einmal geben.</p>
+  </div>
+
+  <div id="app" hidden>
+    <div class="card">
+      <h2 id="hello"></h2>
+      <p class="muted">Dein Auftrag ist geheim. Schau ihn dir nur an, wenn dir niemand über die Schulter guckt.</p>
+    </div>
+
+    <div class="card status-win" id="win" hidden>
+      <span class="emoji">🏆</span>
+      <h2>Du hast gewonnen!</h2>
+      <p>Alle anderen sind erledigt. Frohe Weihnachten, Meistermörder!</p>
+      <p id="win-kills"></p>
+    </div>
+
+    <div class="card status-dead" id="dead" hidden>
+      <span class="emoji">💀</span>
+      <h2>Du wurdest ermordet</h2>
+      <p>Gib diesen Code deinem Mörder. Er schaltet damit deinen Auftrag frei.</p>
+      <div class="code-big" id="death-code"></div>
+      <p class="muted small">Und dann: Mund halten und weiterfeiern. 🍷</p>
+    </div>
+
+    <div class="card mission" id="mission">
+      <div class="cover" id="cover">
+        <span class="emoji">🤫</span>
+        <button class="btn" id="reveal" type="button">Auftrag anzeigen</button>
+      </div>
+      <div id="mission-body" hidden>
+        <div class="label">Dein Ziel</div>
+        <div class="value target" id="m-target"></div>
+        <div class="label">Gegenstand</div>
+        <div class="value" id="m-weapon"></div>
+        <div class="label">Ort</div>
+        <div class="value" id="m-place"></div>
+        <p class="sentence" id="m-sentence"></p>
+        <button class="btn ghost small" id="hide" type="button" style="margin-top:12px">🙈 Wieder verstecken</button>
+      </div>
+    </div>
+
+    <div class="card" id="kill-card">
+      <h2>🎯 Ziel erwischt?</h2>
+      <p>Lass dir von deinem Opfer den Code geben und tipp ihn hier ein. Dann bekommst du dessen Auftrag.</p>
+      <form id="kill-form" autocomplete="off">
+        <input type="text" class="code" id="code-input" placeholder="XXXX-XXXX" maxlength="12" inputmode="text" autocapitalize="characters" spellcheck="false" aria-label="Code eingeben">
+        <div id="code-msg" hidden></div>
+        <button class="btn block green" type="submit" style="margin-top:10px">Code eingeben</button>
+      </form>
+    </div>
+
+    <div class="card" id="history-card" hidden>
+      <h2>☠️ Deine Opfer</h2>
+      <ul class="history" id="history"></ul>
+    </div>
+
+    <div class="card" id="die-card">
+      <h2>🔪 Erwischt worden?</h2>
+      <p>Hat dich jemand mit dem richtigen Gegenstand am richtigen Ort erwischt? Dann tipp hier und gib dem Mörder deinen Code.</p>
+      <button class="btn block" id="die" type="button">Ich wurde ermordet</button>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>📜 Spielregeln</summary>
+        <div id="rules"></div>
+      </details>
+    </div>
+  </div>
+</main>
+
+<script src="js/common.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/gast.js"></script>
+</body>
+</html>

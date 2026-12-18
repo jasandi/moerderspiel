@@ -1,0 +1,245 @@
+:root {
+  --bg: #0d1b2a;
+  --bg2: #13263a;
+  --card: #fbf7ef;
+  --ink: #1d1d1f;
+  --muted: #6b6b70;
+  --red: #b3001b;
+  --red-dark: #870014;
+  --green: #1f6f43;
+  --gold: #e3b341;
+  --snow: #ffffff;
+  --radius: 16px;
+  --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; background: #13263a; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--ink);
+  background:
+    radial-gradient(1200px 600px at 50% -200px, #23405e 0%, transparent 70%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg2) 600px);
+  background-repeat: no-repeat;
+}
+
+main {
+  position: relative;
+  z-index: 1;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 16px 64px;
+}
+
+header.hero {
+  text-align: center;
+  color: var(--snow);
+  padding: 28px 8px 12px;
+}
+header.hero .emoji { font-size: 44px; display: block; }
+header.hero h1 {
+  margin: 4px 0 6px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(30px, 8vw, 44px);
+  letter-spacing: .5px;
+  text-shadow: 0 2px 0 var(--red-dark), 0 4px 18px rgba(0, 0, 0, .5);
+}
+header.hero p { margin: 0 auto; max-width: 520px; color: #d7e3ef; }
+
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px;
+  margin: 16px 0;
+  position: relative;
+  overflow: hidden;
+}
+.card::before {
+  /* Geschenkband oben */
+  content: "";
+  position: absolute; left: 0; right: 0; top: 0; height: 6px;
+  background: repeating-linear-gradient(135deg, var(--red) 0 14px, var(--snow) 14px 28px);
+}
+.card h2 {
+  margin: 4px 0 10px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 22px;
+  color: var(--red-dark);
+}
+.card h3 { margin: 16px 0 6px; font-size: 17px; }
+.card p { margin: 8px 0; }
+.muted { color: var(--muted); font-size: 15px; }
+.small { font-size: 14px; }
+
+label { display: block; font-weight: 600; margin: 14px 0 6px; }
+label .muted { font-weight: 400; }
+
+input[type=text], textarea, select {
+  width: 100%;
+  font: inherit;
+  padding: 12px 14px;
+  border: 2px solid #d9d2c3;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+}
+textarea { min-height: 150px; resize: vertical; }
+input[type=text]:focus, textarea:focus, select:focus {
+  outline: none;
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(31, 111, 67, .2);
+}
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font: inherit; font-weight: 700;
+  padding: 12px 18px;
+  min-height: 48px;
+  border: 0; border-radius: 12px;
+  background: var(--red); color: #fff;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: 0 3px 0 var(--red-dark);
+  transition: transform .05s ease;
+}
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--red-dark); }
+.btn.green { background: var(--green); box-shadow: 0 3px 0 #134a2c; }
+.btn.ghost { background: transparent; color: var(--ink); border: 2px solid #d9d2c3; box-shadow: none; }
+.btn.small { padding: 8px 12px; min-height: 40px; font-size: 15px; }
+.btn.block { width: 100%; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.row > .grow { flex: 1 1 200px; }
+.stack > * + * { margin-top: 10px; }
+
+.counter {
+  display: inline-block;
+  background: var(--green); color: #fff;
+  border-radius: 999px; padding: 2px 10px; font-size: 14px; font-weight: 700;
+}
+
+.error {
+  background: #fde8ea; color: var(--red-dark);
+  border-radius: 12px; padding: 10px 14px; margin: 10px 0;
+  font-weight: 600;
+}
+.ok {
+  background: #e3f3e9; color: #134a2c;
+  border-radius: 12px; padding: 10px 14px; margin: 10px 0;
+  font-weight: 600;
+}
+
+details { margin: 10px 0; }
+details > summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+
+/* ---------- Spielleiter: Spielerliste ---------- */
+.players { list-style: none; padding: 0; margin: 10px 0 0; }
+.players li {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 0; border-top: 1px dashed #d9d2c3;
+}
+.players li:first-child { border-top: 0; }
+.players .name { flex: 1 1 140px; font-weight: 700; }
+@media (max-width: 480px) { .players .name { flex-basis: 100%; } }
+.players .done { color: var(--green); font-size: 14px; }
+
+table.overview { width: 100%; border-collapse: collapse; font-size: 15px; }
+table.overview td, table.overview th { text-align: left; padding: 6px 4px; border-top: 1px solid #e7e0d0; vertical-align: top; }
+
+/* ---------- QR-Ansicht ---------- */
+.modal {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(5, 12, 20, .92);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+}
+.modal[hidden] { display: none; }
+.modal .sheet {
+  background: #fff; border-radius: var(--radius);
+  width: min(440px, 100%);
+  max-height: 100%; overflow: auto;
+  padding: 20px; text-align: center;
+}
+.modal .sheet h2 { margin: 0 0 4px; font-family: Georgia, serif; color: var(--red-dark); }
+.qr svg, .qr img { width: 100%; height: auto; display: block; image-rendering: pixelated; }
+.qr { margin: 12px auto; max-width: 360px; }
+
+/* ---------- Gast: Auftrag ---------- */
+.mission {
+  text-align: center;
+  background: linear-gradient(180deg, #fffdf8, #f6efe0);
+}
+.mission .label { text-transform: uppercase; letter-spacing: 2px; font-size: 13px; color: var(--muted); margin-top: 14px; }
+.mission .value { font-size: 24px; font-weight: 800; margin: 2px 0; }
+.mission .target { font-size: 34px; color: var(--red); font-family: Georgia, serif; }
+.mission .sentence { margin-top: 16px; padding: 12px; border-radius: 12px; background: #fff; border: 2px dashed var(--gold); }
+.cover {
+  padding: 36px 10px;
+  font-size: 20px; font-weight: 700;
+}
+.cover .emoji { font-size: 54px; display: block; margin-bottom: 6px; }
+
+.code-big {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: clamp(30px, 10vw, 44px);
+  font-weight: 800;
+  letter-spacing: 3px;
+  text-align: center;
+  background: #fff; border: 3px solid var(--ink); border-radius: 12px;
+  padding: 12px; margin: 12px 0;
+  user-select: all;
+}
+input.code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 26px; letter-spacing: 3px; text-align: center; text-transform: uppercase;
+}
+
+.status-dead { text-align: center; }
+.status-dead .emoji, .status-win .emoji { font-size: 60px; display: block; }
+.status-win { text-align: center; background: linear-gradient(180deg, #fff8dc, #f7e7a8); }
+.status-win h2 { color: #7a5a00; }
+
+.history { list-style: none; padding: 0; margin: 6px 0 0; }
+.history li { padding: 4px 0; }
+
+footer { text-align: center; color: #9fb3c8; font-size: 13px; margin-top: 24px; }
+footer a { color: #cfe0f0; }
+
+/* ---------- Schnee & Konfetti ---------- */
+.snow, .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.confetti { z-index: 60; }
+.snow span, .confetti span {
+  position: absolute; top: -5vh;
+  color: #fff;
+  animation-name: fall; animation-timing-function: linear; animation-iteration-count: infinite;
+}
+.confetti span { font-size: 26px; animation-iteration-count: 1; animation-fill-mode: forwards; }
+@keyframes fall {
+  from { transform: translate3d(0, -5vh, 0) rotate(0deg); }
+  to   { transform: translate3d(3vw, 110vh, 0) rotate(240deg); }
+}
+
+/* ---------- Druckansicht (QR-Karten zum Ausschneiden) ---------- */
+#print-area { display: none; }
+@media print {
+  body { background: #fff; }
+  .snow, main, .modal { display: none !important; }
+  #print-area { display: block; }
+  .print-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; }
+  .print-card {
+    border: 1px dashed #999; border-radius: 4mm; padding: 6mm;
+    text-align: center; break-inside: avoid; page-break-inside: avoid;
+  }
+  .print-card h3 { margin: 0 0 2mm; font-family: Georgia, serif; font-size: 18pt; }
+  .print-card .qr { max-width: 60mm; margin: 3mm auto; }
+  .print-card p { margin: 0; font-size: 10pt; color: #444; }
+}
