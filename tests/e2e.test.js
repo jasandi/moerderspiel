@@ -282,6 +282,77 @@ test('40 Gäste: Anmeldung, Start, ganze Partie mit Morden und Heimgehern bis zu
   await re.waitForSelector('#v-end:not([hidden])', { timeout: 10000 });
 });
 
+test('Raum-Ansicht auf dem iPad: QR und Namen, im Spiel nur verzögerte Zahlen, am Ende die Show', { timeout: 120000 }, async () => {
+  const { admin, signupUrl } = await createGame('raum-tablet');
+  const raumUrl = await admin.getAttribute('#raum-link', 'href');
+  assert.equal(await admin.getAttribute('#play-myself', 'href'), signupUrl, 'Knopf „Ich spiele selbst mit“ führt zur Anmeldung');
+  assert.ok(await admin.locator('#raum-qr svg').count(), 'QR-Code für das Tablet im Cockpit');
+  // Spielleitung spielt selbst mit, auf demselben Handy, und wechselt hin und her
+  assert.ok(await admin.isHidden('#to-player'));
+  await admin.click('#play-myself');
+  await admin.waitForSelector('#v-signup:not([hidden])');
+  assert.ok(await admin.isVisible('#to-cockpit'), 'unauffälliger Weg zurück ins Cockpit');
+  await admin.fill('#first', 'Jan'); await admin.fill('#initial', 's'); await admin.fill('#pass', 'abcd');
+  await admin.click('#signup-form button[type=submit]');
+  await admin.waitForSelector('#v-wait:not([hidden])');
+  await admin.click('#to-cockpit');
+  await admin.waitForSelector('#phase-anmeldung:not([hidden])');
+  await count(admin, '#a-count', 1);
+  assert.ok(await admin.isVisible('#to-player'), 'Umschalter zur Spieler-Ansicht');
+  await admin.click('#to-player');
+  await admin.waitForSelector('#v-wait:not([hidden])');
+  await admin.click('#to-cockpit');
+  await admin.waitForSelector('#phase-anmeldung:not([hidden])');
+  assert.match(raumUrl, /raum\.html#[0-9a-f-]{36}$/);
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 1024 }, hasTouch: true });
+  const tab = await ctx.newPage();
+  tab.on('pageerror', e => jsErrors.push(e.message));
+  await tab.goto(raumUrl);
+  await tab.waitForSelector('#r-anmeldung:not([hidden])');
+  assert.ok(await tab.locator('#r-qr svg').count(), 'QR-Code zur Anmeldung');
+  const names = ['Lena S', 'Tom B', 'Mia K', 'Max R'];
+  const g = [];
+  for (const n of names) g.push(await register(signupUrl, n.split(' ')[0], n.split(' ')[1], 'abcd'));
+  await tab.reload();
+  await count(tab, '#r-count', 5);
+  assert.match(await text(tab, '#r-names'), /Lena S/);
+  assert.equal(await tab.locator('button:not(#r-start), input').count(), 0, 'keine Bedienelemente außer Vollbild');
+
+  await count(admin, '#a-count', 5);
+  await admin.click('#start-game');
+  for (const p of g) await p.waitForSelector('#v-play:not([hidden])', { timeout: 10000 });
+  // ein Gast, dessen Ziel nicht die Spielleitung ist, mordet
+  let killer = -1, target = -1;
+  for (let i = 0; i < g.length && killer < 0; i++) {
+    await g[i].click('#reveal');
+    const t = names.indexOf(await text(g[i], '#m-target'));
+    if (t >= 0) { killer = i; target = t; }
+  }
+  await murder(g[killer], g[target]);
+  await tab.reload();
+  await tab.waitForSelector('#r-laeuft:not([hidden])');
+  assert.equal(await text(tab, '#r-alive'), '5', 'Mord eben noch nicht sichtbar');
+  assert.equal(await text(tab, '#r-kills'), '0');
+  const body = await text(tab, 'body');
+  for (const n of [...names, 'Jan S']) assert.ok(!body.includes(n), 'keine Namen während des Spiels');
+
+  await pool.query(`update public.moerder_runden set gestartet = gestartet - interval '20 minutes'`);
+  await pool.query(`update public.moerder_ereignisse set zeit = zeit - interval '20 minutes'`);
+  await tab.reload();
+  await count(tab, '#r-alive', 4);
+  assert.equal(await text(tab, '#r-kills'), '1');
+
+  await admin.click('#end-game');
+  await admin.waitForSelector('#phase-beendet:not([hidden])');
+  await tab.reload();
+  await tab.waitForSelector('#r-beendet:not([hidden])');
+  assert.match(await text(tab, '#r-winner'), new RegExp(names[killer]));
+  assert.equal(await tab.locator('#r-ranking li').count(), 5);
+  assert.match(await text(tab, '#r-facts'), /Spieldauer/);
+  assert.equal(await tab.locator('#r-chain li').count(), 1);
+  await ctx.close();
+});
+
 test('keine JavaScript-Fehler in allen Abläufen', () => {
   assert.deepEqual(jsErrors, []);
 });

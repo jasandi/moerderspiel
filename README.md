@@ -5,14 +5,18 @@ Ein Mörderspiel für die **Friendsmas Party Marie & Jan**, als handyfreundliche
 ## So läuft der Abend
 
 1. **Spielleitung** öffnet die Startseite (das Cockpit), legt mit einem Admin-Passwort ein Spiel an und zeigt den QR-Code herum.
-2. **Gäste** scannen den QR-Code und melden sich mit Vornamen, erstem Buchstaben des Nachnamens und einem frei wählbaren Passwort an. Die Spielleitung kann selbst mitspielen und meldet sich dafür genauso an.
+2. **Gäste** scannen den QR-Code und melden sich mit Vornamen, erstem Buchstaben des Nachnamens und einem frei wählbaren Passwort an. Die Spielleitung kann selbst mitspielen: „🎮 Ich spiele selbst mit“ im Cockpit, danach oben rechts „Zur Spieler-Ansicht“ und in der Spieler-Ansicht ganz unten „Einstellungen“ zurück ins Cockpit.
 3. Im Cockpit sieht die Spielleitung live, wer angemeldet ist, und tippt auf **„Mörder zuteilen“** (ab 3 Gästen). Die App bildet einen zufälligen Kreis: Jeder jagt genau eine Person.
 4. **Morden:** Gib deinem Ziel irgendetwas in die Hand (Getränk, Süßigkeit, Stift …). Sobald es angenommen ist: „Frohe Weihnachten, du bist tot.“
 5. **Opfer** tippt „Ich wurde ermordet“ und zeigt seine 4-stellige PIN. **Mörder** tippt die PIN ein und übernimmt das Ziel des Opfers.
 6. **Früher nach Hause?** Der Gast tippt „Ich gehe nach Hause“, oder die Spielleitung tippt im Cockpit bei ihm auf 🚪. Wer ihn gejagt hat, bekommt automatisch sein Ziel.
-7. **Ende:** Wer als Letzter übrig bleibt, gewinnt. Die Spielleitung kann auch vorher beenden, dann zählen die Morde. Alle sehen Ranking, das Cockpit zusätzlich Fun-Facts und die komplette Mordkette.
+7. **Ende:** Wer als Letzter übrig bleibt, gewinnt. Die Spielleitung kann auch vorher beenden, dann zählen die Morde. Alle sehen ihre persönliche Statistik, Ranking, Fun-Facts und die komplette Mordkette.
 
 Das Cockpit zeigt während des Spiels nur, wer noch lebt und wer raus ist, nie wer wen jagt oder wer führt. So kann die Spielleitung mitspielen.
+
+### Raum-Ansicht fürs Tablet
+
+Im Cockpit unter „📺 Raum-Ansicht fürs Tablet“ gibt es einen QR-Code und einen Link (`raum.html#<spiel>`). Mit der iPad-Kamera scannen, in Safari über „Teilen → Zum Home-Bildschirm“ als Vollbild-App ablegen. Die Seite ist nur Anzeige: vorher QR-Code und Namen der Angemeldeten, während des Spiels „Noch X von Y im Spiel“, Morde und Spieldauer, am Ende eine Show mit Gewinner, Ranking, Fun-Facts und Mordkette. Damit niemand auffliegt, kommen die Zahlen während des Spiels nur gesammelt im 10-Minuten-Takt und mindestens 5 Minuten verzögert, ohne Namen, Uhrzeiten oder Unterschied zwischen Mord und Heimgehen.
 
 ## Einrichten (einmalig)
 
@@ -61,6 +65,7 @@ Die Tests laufen auch automatisch bei jedem Push (GitHub Actions).
 | --- | --- |
 | `index.html`, `js/cockpit.js` | Cockpit der Spielleitung |
 | `spiel.html`, `js/gast.js` | App für die Gäste (Anmeldung bis Endstand) |
+| `raum.html`, `js/raum.js` | Raum-Ansicht fürs Tablet |
 | `datenschutz.html` | Datenschutzhinweis |
 | `js/backend.js` | Aufrufe der Supabase-Funktionen |
 | `js/config.js` | Supabase-URL, Publishable Key, Motto |

@@ -62,6 +62,7 @@ const SB = (() => {
     zurAnmeldung: (s) => rpc('moerder_zur_anmeldung', { p_runde: s.runde, p_token: s.token }),
     rundeLoeschen: (s) => rpc('moerder_runde_loeschen', { p_runde: s.runde, p_token: s.token }),
     // Gäste
+    raum: (runde) => rpc('moerder_raum', { p_runde: runde }),
     rundeInfo: async runde => first(await rpc('moerder_runde_info', { p_runde: runde })),
     anmelden: async (runde, name, pw) => first(await rpc('moerder_anmelden', { p_runde: runde, p_name: name, p_passwort: pw })),
     meinStatus: (g) => rpc('moerder_mein_status', { p_gast: g.id, p_token: g.token }),

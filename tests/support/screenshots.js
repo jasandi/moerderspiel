@@ -29,6 +29,15 @@ const OUT = path.join(__dirname, '..', '..', 'screenshots');
     shots.push(name);
   };
   const text = async (p, s) => (await p.textContent(s)).trim();
+  const tabletCtx = await browser.newContext({ viewport: { width: 1366, height: 1024 }, deviceScaleFactor: 2, hasTouch: true });
+  const tablet = await tabletCtx.newPage();
+  const slide = async name => {
+    await tablet.evaluate(n => {
+      const all = [...document.querySelectorAll('.r-slide')];
+      all.forEach(x => x.classList.toggle('on', x.dataset.slide === n));
+      document.querySelectorAll('#r-dots span').forEach((d, i) => d.classList.toggle('on', all[i].dataset.slide === n));
+    }, name);
+  };
 
   // ---------- Spielleitung legt das Spiel an ----------
   const admin = await phone();
@@ -61,6 +70,10 @@ const OUT = path.join(__dirname, '..', '..', 'screenshots');
   }
   await admin.waitForFunction(() => document.querySelector('#a-count').textContent === '8', null, { timeout: 15000 });
   await shot(admin, '06-cockpit-gaesteliste', { full: true });
+  await tablet.goto(await admin.getAttribute('#raum-link', 'href'));
+  await tablet.waitForFunction(() => document.querySelector('#r-count').textContent === '8', null, { timeout: 15000 });
+  await tablet.evaluate(() => { document.querySelector('#r-start').hidden = true; });
+  await shot(tablet, '21-raum-anmeldung', { wait: 800 });
 
   // ---------- Start ----------
   await admin.click('#start-game');
@@ -103,6 +116,13 @@ const OUT = path.join(__dirname, '..', '..', 'screenshots');
   }
   await admin.waitForTimeout(3500);
   await shot(admin, '14-cockpit-spiel-laeuft', { full: true });
+  // Raum-Ansicht 45 Minuten nach Start: die Morde von vor über 15 Minuten sind sichtbar
+  await pool.query(`update public.moerder_runden set gestartet = gestartet - interval '47 minutes' where id = (select id from public.moerder_runden order by erstellt desc limit 1)`);
+  await pool.query(`update public.moerder_ereignisse set zeit = zeit - interval '30 minutes'`);
+  await tablet.reload();
+  await tablet.waitForSelector('#r-laeuft:not([hidden])');
+  await tablet.evaluate(() => { document.querySelector('#r-start').hidden = true; });
+  await shot(tablet, '22-raum-spiel-laeuft', { wait: 2500 });
 
   // Spielleitung meldet „hat die Party verlassen“
   const c = await admin.evaluate(() => [...document.querySelectorAll('#l-alive-list li .name')].map(n => n.textContent.replace('💚', '').trim()));
@@ -155,6 +175,14 @@ const OUT = path.join(__dirname, '..', '..', 'screenshots');
   await admin.reload();
   await admin.waitForSelector('#phase-beendet:not([hidden])');
   await shot(admin, '19-cockpit-abschluss', { full: true, wait: 1500 });
+
+  await tablet.reload();
+  await tablet.waitForSelector('#r-beendet:not([hidden])');
+  await tablet.evaluate(() => { document.querySelector('#r-start').hidden = true; });
+  await slide('winner'); await shot(tablet, '23-raum-show-gewinner', { wait: 1500 });
+  await slide('ranking'); await shot(tablet, '24-raum-show-ranking', { wait: 1200 });
+  await slide('facts'); await shot(tablet, '25-raum-show-funfacts', { wait: 1200 });
+  await slide('chain'); await shot(tablet, '26-raum-show-mordkette', { wait: 1200 });
 
   const dsgvo = await phone();
   await dsgvo.goto(srv.url + 'datenschutz.html');

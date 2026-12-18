@@ -13,6 +13,11 @@
 
   const show = (box, msg) => { box.textContent = msg || ''; box.hidden = !msg; };
   const signupUrl = () => { const u = new URL('spiel.html', location.href); u.search = ''; u.hash = session.runde; return u.href; };
+  const raumUrl = () => { const u = new URL('raum.html', location.href); u.search = ''; u.hash = session.runde; return u.href; };
+  $('#raum-copy').addEventListener('click', async e => {
+    if (await MS.copy(raumUrl())) { e.target.textContent = '✓ Kopiert'; setTimeout(() => { e.target.textContent = 'Link kopieren'; }, 1500); }
+  });
+  let raumQrFor = null;
   const sections = ['start', 'phase-anmeldung', 'phase-laeuft', 'phase-beendet'];
   const showSection = id => sections.forEach(s => { $('#' + s).hidden = s !== id; });
 
@@ -77,6 +82,14 @@
   function render() {
     $('#logout').hidden = !session;
     $('#rules-card').hidden = !session;
+    $('#raum-card').hidden = !session;
+    if (session) {
+      $('#raum-link').href = raumUrl(); $('#play-myself').href = signupUrl(); $('#to-player').href = signupUrl();
+      if (raumQrFor !== session.runde) { $('#raum-qr').innerHTML = MS.qrSvg(raumUrl()); raumQrFor = session.runde; }
+      const playing = !!MS.load('ms:gast:' + session.runde);
+      $('#to-player').hidden = !playing;
+      $('#play-myself').textContent = playing ? '🎮 Zur Spieler-Ansicht' : '🎮 Ich spiele selbst mit';
+    } else $('#to-player').hidden = true;
     if (!session) { showSection('start'); return; }
     if (!data) return;
     $('#motto').textContent = MS.motto(data.titel);

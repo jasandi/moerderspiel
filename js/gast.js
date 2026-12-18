@@ -10,6 +10,9 @@
 
   const runde = location.hash.replace(/^#/, '').trim();
   const STORE = `ms:gast:${runde}`;
+  // Spielleitung spielt mit: unauffälliger Link zurück ins Cockpit, nur auf ihrem eigenen Gerät
+  const admin = MS.load('ms:cockpit');
+  if (admin && admin.runde === runde) $('#to-cockpit-wrap').hidden = false;
   let me = MS.load(STORE);   // { id, token, name }
   let st = null;              // letzter Stand vom Server
   let timer = null;

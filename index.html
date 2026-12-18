@@ -7,10 +7,12 @@
   <meta name="robots" content="noindex">
   <title>Mörderspiel – Cockpit</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+  <link rel="apple-touch-icon" href="img/icon-180.png">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <main>
+  <a class="btn small ghost light switch-view" id="to-player" hidden>🎮 Zur Spieler-Ansicht</a>
   <header class="hero">
     <span class="emoji">🎄🔪🎁</span>
     <h1>Mörderspiel</h1>
@@ -62,6 +64,8 @@
         <button class="btn small" id="signup-big" type="button">⛶ Groß anzeigen</button>
         <button class="btn small ghost" id="signup-copy" type="button">Link kopieren</button>
       </div>
+      <a class="btn block green" id="play-myself" style="margin-top:12px">🎮 Ich spiele selbst mit</a>
+      <p class="muted small center">Meldet dich auf diesem Handy als Spieler an. Zurück ins Cockpit kommst du in der Spieler-Ansicht ganz unten über „Einstellungen“.</p>
     </div>
 
     <div class="card">
@@ -130,6 +134,17 @@
       <button class="btn block ghost" id="delete-all" type="button">Alle Daten dieses Spiels löschen</button>
     </div>
   </section>
+
+  <div class="card" id="raum-card" hidden>
+    <h2>📺 Raum-Ansicht fürs Tablet</h2>
+    <p class="muted small">Für einen Bildschirm, den alle sehen: vorher QR-Code und Anmeldungen, während des Spiels nur gesammelte, verzögerte Zahlen ohne Namen und Uhrzeiten, am Ende die große Auswertung. Nur Anzeige, ohne Knöpfe.</p>
+    <p class="small"><strong>So geht's:</strong> Diesen QR-Code mit der iPad-Kamera scannen, die Seite öffnet sich in Safari. Für Vollbild in Safari auf „Teilen“ → „Zum Home-Bildschirm“ tippen und die Raum-Ansicht von dort starten.</p>
+    <div class="qr" id="raum-qr"></div>
+    <div class="row" style="justify-content:center">
+      <a class="btn small" id="raum-link" target="_blank" rel="noopener">Raum-Ansicht öffnen</a>
+      <button class="btn small ghost" id="raum-copy" type="button">Link kopieren</button>
+    </div>
+  </div>
 
   <div class="row center-row">
     <button class="btn ghost small light" id="logout" type="button" hidden>Abmelden</button>

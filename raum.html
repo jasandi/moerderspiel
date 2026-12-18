@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1b2a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Mörderspiel">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="robots" content="noindex">
+  <title>Mörderspiel – Raum-Ansicht</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+  <link rel="apple-touch-icon" href="img/icon-180.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="raum">
+  <header class="r-head">
+    <span class="r-emoji">🎄🔪🎁</span>
+    <div>
+      <div class="r-title">Mörderspiel</div>
+      <div class="r-motto" id="r-motto"></div>
+    </div>
+  </header>
+
+  <div class="r-msg" id="r-msg" hidden></div>
+
+  <!-- Vor dem Spiel -->
+  <section class="r-phase r-anmeldung" id="r-anmeldung" hidden>
+    <div class="r-qr-box">
+      <div class="r-qr" id="r-qr"></div>
+      <div class="r-qr-label">📲 Scannen und mitspielen</div>
+    </div>
+    <div class="r-side">
+      <div class="r-count"><span id="r-count">0</span><small>Gäste angemeldet</small></div>
+      <ul class="r-names" id="r-names"></ul>
+      <p class="r-hint">Vorname und erster Buchstabe vom Nachnamen eintragen, Passwort ausdenken, fertig. Gleich geht's los!</p>
+    </div>
+  </section>
+
+  <!-- Während des Spiels -->
+  <section class="r-phase r-laeuft" id="r-laeuft" hidden>
+    <div class="r-big">Noch <strong id="r-alive">0</strong> von <span id="r-total">0</span> im Spiel</div>
+    <div class="r-bar"><div id="r-bar"></div></div>
+    <div class="r-tiles">
+      <div class="r-tile"><div class="v" id="r-kills">0</div><div class="l">🔪 Morde</div></div>
+      <div class="r-tile"><div class="v" id="r-time">0:00</div><div class="l">⏱️ Spieldauer</div></div>
+    </div>
+    <div class="r-spruch" id="r-spruch"></div>
+    <p class="r-note">Die Zahlen kommen gesammelt und mit Verzögerung, damit niemand auffliegt.</p>
+  </section>
+
+  <!-- Nach dem Spiel: die Show -->
+  <section class="r-phase r-beendet" id="r-beendet" hidden>
+    <div class="r-slide" data-slide="winner"><div class="r-winner" id="r-winner"></div></div>
+    <div class="r-slide" data-slide="ranking"><h2>🏆 Endstand</h2><div class="r-ranking" id="r-ranking"></div></div>
+    <div class="r-slide" data-slide="facts"><h2>🎄 Fun-Facts</h2><ul class="r-facts" id="r-facts"></ul></div>
+    <div class="r-slide" data-slide="chain"><h2>🔗 Die ganze Mordkette</h2><ul class="r-chain" id="r-chain"></ul></div>
+    <div class="r-dots" id="r-dots"></div>
+  </section>
+
+  <button class="r-start" id="r-start">📺 Tippen: Vollbild und Bildschirm anlassen</button>
+<script src="vendor/qrcode.js"></script>
+<script src="js/config.js"></script>
+<script src="js/common.js"></script>
+<script src="js/backend.js"></script>
+<script src="js/raum.js"></script>
+</body>
+</html>
