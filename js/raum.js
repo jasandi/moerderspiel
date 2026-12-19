@@ -57,6 +57,13 @@
       $('#r-total').textContent = data.gesamt;
       $('#r-kills').textContent = data.morde;
       $('#r-bar').style.width = (100 * data.im_spiel / Math.max(1, data.gesamt)) + '%';
+      // anonyme Fun-Facts (vom Server schon verzögert und ohne Namen)
+      const live = [];
+      if (data.schnellster_min) live.push(`<div><span>⚡ Schnellster Mord</span><b>nach rund ${MS.duration(data.schnellster_min * 60000)}</b></div>`);
+      if (data.top_kills > 0) live.push(`<div><span>🔪 Fleißigste Hände</span><b>${data.top_kills} ${data.top_kills === 1 ? 'Mord' : 'Morde'} · wer? Geheim!</b></div>`);
+      if (data.mordrate != null && data.morde > 0) live.push(`<div><span>📈 Mordrate</span><b>${String(data.mordrate).replace('.', ',')} pro Stunde</b></div>`);
+      $('#r-live-facts').innerHTML = live.join('');
+      $('#r-live-facts').hidden = !live.length;
       tick();
     } else {
       showPhase('r-beendet');

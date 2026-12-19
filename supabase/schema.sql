@@ -448,6 +448,8 @@ declare
   v_gesamt int;
   v_raus int;
   v_morde int;
+  v_erster timestamptz;
+  v_top int;
   v_out jsonb;
 begin
   select * into v_runde from public.moerder_runden r where r.id = p_runde;
@@ -463,11 +465,23 @@ begin
     v_stand := pg_catalog.date_bin(interval '10 minutes', now(), v_runde.gestartet) - interval '5 minutes';
     select count(*), count(*) filter (where e.art = 'mord') into v_raus, v_morde
       from public.moerder_ereignisse e where e.runde_id = p_runde and e.zeit <= v_stand;
+    -- anonyme Fun-Facts auf demselben verzögerten Stand
+    select min(e.zeit) into v_erster from public.moerder_ereignisse e
+      where e.runde_id = p_runde and e.art = 'mord' and e.zeit <= v_stand;
+    select max(n) into v_top from (select count(*) as n from public.moerder_ereignisse e
+      where e.runde_id = p_runde and e.art = 'mord' and e.zeit <= v_stand group by e.taeter) t;
     return v_out || jsonb_build_object(
       'gestartet', v_runde.gestartet,
       'gesamt', v_gesamt,
       'im_spiel', greatest(v_gesamt - v_raus, 1),
-      'morde', v_morde);
+      'morde', v_morde,
+      -- schnellster Mord: Minuten nach Start, auf 5 Minuten gerundet (mindestens 5)
+      'schnellster_min', case when v_erster is not null then
+        greatest(5, (round(extract(epoch from (v_erster - v_runde.gestartet)) / 300) * 5)::int) end,
+      'top_kills', coalesce(v_top, 0),
+      -- Mordrate pro Stunde, erst ab 15 Minuten Spielzeit
+      'mordrate', case when v_stand - v_runde.gestartet >= interval '15 minutes' then
+        round(v_morde / (extract(epoch from (v_stand - v_runde.gestartet)) / 3600.0), 1) end);
   end if;
   -- beendet: die große Show
   return v_out || jsonb_build_object(
