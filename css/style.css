@@ -385,3 +385,7 @@ body.raum {
 a.btn { text-decoration: none; text-align: center; }
 a.btn:not(.block) { display: inline-block; }
 .switch-view { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 12px; z-index: 5; }
+.r-live-facts { display: flex; gap: 2vw; justify-content: center; flex-wrap: wrap; }
+.r-live-facts div { background: rgba(227,179,65,.12); border: 1px solid rgba(227,179,65,.45); border-radius: 1.2vw; padding: 1.2vh 2vw; min-width: 20vw; }
+.r-live-facts span { display: block; font-size: 1.4vw; color: #cfe0f0; }
+.r-live-facts b { font-size: 2vw; color: #fff3cf; }

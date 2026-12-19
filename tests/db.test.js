@@ -313,6 +313,9 @@ test('Raum-Ansicht: öffentlich, verrät während des Spiels nichts, Zahlen gesa
   assert.equal(r.gesamt, 6);
   assert.equal(r.im_spiel, 6, 'frische Ereignisse sind noch nicht zu sehen');
   assert.equal(r.morde, 0);
+  assert.equal(r.schnellster_min, null);
+  assert.equal(r.top_kills, 0);
+  assert.equal(r.mordrate, null, 'Mordrate erst ab 15 Minuten');
   const json = JSON.stringify(r);
   for (const x of guests) assert.ok(!json.includes(x.name), 'keine Namen während des Spiels');
   assert.ok(!/ziel|pin|kette|ranking|zeit|opfer|taeter|gegangen/i.test(json), 'keine Ziele, PINs, Uhrzeiten oder Heimgeher');
@@ -323,6 +326,12 @@ test('Raum-Ansicht: öffentlich, verrät während des Spiels nichts, Zahlen gesa
   r = await raum(g.R);
   assert.equal(r.im_spiel, 4);
   assert.equal(r.morde, 1);
+  // anonyme Fun-Facts: ohne Namen, schnellster Mord auf 5 Minuten gerundet
+  assert.equal(r.schnellster_min, 5);
+  assert.equal(r.top_kills, 1);
+  assert.equal(Number(r.mordrate), 4, '1 Mord in 15 Minuten = 4 pro Stunde');
+  const json2 = JSON.stringify(r);
+  for (const x of guests) assert.ok(!json2.includes(x.name), 'Fun-Facts ohne Namen');
 
   await rpc('moerder_spiel_beenden', { p_runde: g.R, p_token: g.T });
   r = await raum(g.R);

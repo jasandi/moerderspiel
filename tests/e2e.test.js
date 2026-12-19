@@ -341,6 +341,9 @@ test('Raum-Ansicht auf dem iPad: QR und Namen, im Spiel nur verzögerte Zahlen, 
   await tab.reload();
   await count(tab, '#r-alive', 4);
   assert.equal(await text(tab, '#r-kills'), '1');
+  const live = await text(tab, '#r-live-facts');
+  assert.match(live, /Schnellster Mord/); assert.match(live, /Fleißigste Hände/); assert.match(live, /Mordrate/);
+  for (const n of [...names, 'Jan S']) assert.ok(!live.includes(n), 'Fun-Facts ohne Namen');
 
   await admin.click('#end-game');
   await admin.waitForSelector('#phase-beendet:not([hidden])');
