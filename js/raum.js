@@ -14,7 +14,6 @@
     '🎅 Auch der Weihnachtsmann übergibt Geschenke. Verdächtig.',
     '🖊️ „Kannst du mal kurz halten?“ sind oft die letzten Worte.',
     '🤫 Wer erwischt wurde: Mund halten und weiterfeiern.',
-    '🕯️ Vertraue niemandem. Schon gar nicht beim Wichteln.',
     '🍫 Süßigkeiten sind lecker. Und tödlich.',
   ];
 
