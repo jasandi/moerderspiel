@@ -59,6 +59,20 @@ PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres npm test
 
 Die Tests laufen auch automatisch bei jedem Push (GitHub Actions).
 
+## Design und Farben
+
+Dunkles Waldgrün als Hintergrund, cremefarbene Karten mit rot-weißem Geschenkband, Rot und Gold als Akzente. Alle Farben stehen als Variablen oben in `css/style.css`:
+
+| Variable | Farbe | Wofür |
+| --- | --- | --- |
+| `--bg`, `--bg2` | `#0c2217`, `#123222` | Hintergrundverlauf (Waldgrün) |
+| `--card` | `#fbf7ef` | Karten |
+| `--red`, `--red-dark` | `#b3001b`, `#870014` | Haupt-Buttons, Überschriften, Zähler-Kasten |
+| `--green` | `#2e7d4f` | grüne Buttons, Links in Karten |
+| `--gold` | `#e3b341` | Motto, große Zahlen, Fortschrittsbalken |
+
+Helle Texte auf dem Hintergrund sind grünlich-hellgrau (z. B. `#d2e8d9`) und haben mindestens 6:1 Kontrast. Wer den Hintergrund ändert, passt auch `theme-color` im `<head>` der vier HTML-Seiten an (Farbe der Browserleiste).
+
 ## Dateien
 
 | Datei | Inhalt |
